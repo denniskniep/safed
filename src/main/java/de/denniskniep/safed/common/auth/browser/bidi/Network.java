@@ -14,6 +14,9 @@ public class Network implements AutoCloseable {
     private final Event<ResponseDataDetails> responseCompleted =
             new Event<>("network.responseCompleted", ResponseDataDetails::fromJsonMap);
 
+    private final Event<ResponseDataDetails> responseStarted =
+            new Event<>("network.responseStarted", ResponseDataDetails::fromJsonMap);
+
     private final HasBiDi driver;
 
     public Network(WebDriver driver) {
@@ -32,9 +35,14 @@ public class Network implements AutoCloseable {
 
     }
 
+    public void onResponseStarted(Consumer<ResponseDataDetails> consumer) {
+        this.driver.getBiDi().addListener(responseStarted, consumer);
+    }
+
     @Override
     public void close() {
         this.driver.getBiDi().clearListener(beforeRequestSentEvent);
         this.driver.getBiDi().clearListener(responseCompleted);
+        this.driver.getBiDi().clearListener(responseStarted);
     }
 }

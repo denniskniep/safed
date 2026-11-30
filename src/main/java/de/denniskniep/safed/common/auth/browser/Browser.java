@@ -343,6 +343,9 @@ public class Browser implements AutoCloseable {
         try(var network = new Network(driver)) {
             RequestResponseLogHandler requestResponseLogHandler = new RequestResponseLogHandler(authLog);
             network.onResponseCompleted(requestResponseLogHandler);
+            // Fallback source: Chromium sporadically emits no network.responseCompleted for the document a redirect leads to
+            final AuthenticationLog startedLog = new AuthenticationLog();
+            network.onResponseStarted(new RequestResponseLogHandler(startedLog));
 
             if (StringUtils.equalsIgnoreCase("GET", httpRequest.method())) {
                 driver.get(httpRequest.url());
@@ -401,8 +404,18 @@ public class Browser implements AutoCloseable {
                 throw new RuntimeExceptionWithMetadata("No captured request found!", errorMetadataCollectors);
             }
 
-            var capturedResponse = authLog.findStartingAt(capturedRequest.get().getRequest().getRequestId(), t -> noRedirect(t) && isDocument(t));
+            var capturedRequestId = capturedRequest.get().getRequest().getRequestId();
+            var capturedResponse = authLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && isDocument(t));
             if(capturedResponse.isEmpty()) {
+                capturedResponse = startedLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && isDocument(t));
+                if(capturedResponse.isPresent()) {
+                    LOG.warn("No responseCompleted event for the document after captured request {}, using responseStarted event of {} instead",
+                            capturedRequest.get().getRequest().getUrl(), capturedResponse.get().getRequest().getUrl());
+                }
+            }
+            if(capturedResponse.isEmpty()) {
+                LOG.warn("No non redirect document response after captured request {}. Traffic (responseCompleted):{}{}{}Traffic (responseStarted):{}{}",
+                        capturedRequest.get().getRequest().getUrl(), System.lineSeparator(), authLog.asShortLogList(), System.lineSeparator(), System.lineSeparator(), startedLog.asShortLogList());
                 throw new RuntimeExceptionWithMetadata("Can not find first non redirect Response after captured request!", errorMetadataCollectors);
             }
 

@@ -148,6 +148,10 @@ public abstract class ApplicationBaseTest implements AutoCloseable {
             Container.ExecResult execResult = safedContainer.get().execInContainer("java", "-jar", "/app/app.jar", clientId, String.join(",", triggeredScanners));
             String stdout = execResult.getStdout();
             LOG.info(stdout);
+            // stderr contains e.g. java.util.logging output of Selenium (BiDi event processing errors)
+            if (StringUtils.isNotBlank(execResult.getStderr())) {
+                LOG.warn("safed stderr (exit code {}):\n{}", execResult.getExitCode(), execResult.getStderr());
+            }
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
