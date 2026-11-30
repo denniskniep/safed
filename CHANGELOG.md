@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sporadic scan failures "Can not find first non redirect Response after captured request!": the authentication traffic log was not thread-safe, so concurrently arriving BiDi `network.responseCompleted` events could get lost (e.g. the document after a redirect)
+
 ## [1.6.0] - 2026-11-18
 
 ### Added

@@ -3,14 +3,17 @@ package de.denniskniep.safed.common.auth.browser;
 import de.denniskniep.safed.common.auth.browser.bidi.ResponseDataDetails;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 
 public class AuthenticationLog {
 
-    private final List<RequestResponse> traffic = new ArrayList<>();
+    // Written by Selenium BiDi event threads (network.responseCompleted) while being read by the main thread.
+    // A plain ArrayList loses entries on concurrent adds (e.g. a redirect target document completing together
+    // with its subresources), which made the captured response lookup fail sporadically.
+    private final List<RequestResponse> traffic = new CopyOnWriteArrayList<>();
 
     public List<RequestResponse> getTraffic() {
         return traffic;
