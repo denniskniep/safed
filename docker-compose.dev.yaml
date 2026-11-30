@@ -24,7 +24,7 @@ services:
     networks: [ "safed-net" ]
 
   keycloakorig:
-    image: quay.io/keycloak/keycloak:26.7.5
+    image: quay.io/keycloak/keycloak:26.8.2
     command: --verbose start-dev --import-realm --features=preview
     depends_on:
       - postgres

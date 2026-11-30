@@ -27,7 +27,7 @@
 
 	<properties>
 		<java.version>25</java.version>
-		<keycloak.version>26.7.5</keycloak.version>
+		<keycloak.version>26.8.2</keycloak.version>
 		<testcontainers.version>2.0.5</testcontainers.version>
 		<!-- Overrides the Selenium version managed by Spring Boot, so that all Selenium modules share the same version.
 		     Supports CDP versions: v156, v157, v158 -->
