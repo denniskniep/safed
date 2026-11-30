@@ -15,6 +15,13 @@ USER root
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# adduser >= 3.160 (sid) defaults to REUSE_IDS=no and only allocates system UIDs above the highest one in use.
+# Packages using systemd-sysusers allocate downwards from 999, so later postinst scripts (e.g. usbmuxd, sane-utils
+# pulled in by chromium) fail with "No UID is available in the range 1000-999". Allow reusing free IDs instead.
+RUN apt-get update -qqy && apt-get -qqy install adduser \
+    && sed -i 's/^#\?REUSE_IDS=.*/REUSE_IDS=yes/' /etc/adduser.conf \
+    && grep -q '^REUSE_IDS=yes' /etc/adduser.conf
+
 RUN apt-get update -qqy && apt-get -qqy install wget curl default-jdk
 
 COPY docker/install-chromium.sh ./install-chromium.sh
