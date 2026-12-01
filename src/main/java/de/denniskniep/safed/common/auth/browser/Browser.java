@@ -51,6 +51,8 @@ public class Browser implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(Browser.class);
 
     private static final Set<Integer> REDIRECT_STATUS_CODES = Set.of(301, 302, 303, 307, 308);
+    private static final Duration NETWORK_QUIET_PERIOD = Duration.ofSeconds(1);
+    private static final Duration MAX_INFLIGHT_DOCUMENT_WAIT = Duration.ofSeconds(5);
 
     private static final String FORM_INIT = """
         function exec(method, path, params) {
@@ -343,7 +345,8 @@ public class Browser implements AutoCloseable {
         try(var network = new Network(driver)) {
             RequestResponseLogHandler requestResponseLogHandler = new RequestResponseLogHandler(authLog);
             network.onResponseCompleted(requestResponseLogHandler);
-            // Fallback source: Chromium sporadically emits no network.responseCompleted for the document a redirect leads to
+            // Used to wait for in-flight documents and as fallback source: Chromium sporadically emits
+            // no network.responseCompleted for the document a redirect leads to
             final AuthenticationLog startedLog = new AuthenticationLog();
             network.onResponseStarted(new RequestResponseLogHandler(startedLog));
 
@@ -362,7 +365,7 @@ public class Browser implements AutoCloseable {
             var timeout = Duration.ofSeconds(config.getPageLoadTimeoutInSeconds());
             var pollingEvery = Duration.ofMillis(500);
 
-            waitForLastRequestProcessed(authLog);
+            waitForNetworkIdle(authLog, startedLog);
             waitForPageLoaded();
 
             if(StringUtils.equalsIgnoreCase("Privacy error", driver.getTitle())) {
@@ -378,7 +381,7 @@ public class Browser implements AutoCloseable {
                         throw new  RuntimeException("Error during SeleniumAction["+i+"] execution: " + e.getMessage(), e);
                     }
 
-                    waitForLastRequestProcessed(authLog);
+                    waitForNetworkIdle(authLog, startedLog);
                     waitForPageLoaded();
                     i++;
                 }
@@ -512,29 +515,13 @@ public class Browser implements AutoCloseable {
         return isNoRedirectCode;
     }
 
-    private boolean isDocument(RequestResponse l) {
-        var allowedResourceTypes = List.of("Document");
-        return allowedResourceTypes.stream().anyMatch(t -> StringUtils.equalsIgnoreCase(l.getRequest().getResourceType(), t));
+    private boolean isDocument(RequestResponse r) {
+        return NetworkIdleWaiter.isDocument(r);
     }
 
-    private void waitForLastRequestProcessed(AuthenticationLog authenticationLog) {
-        while (true) {
-            RequestResponse lastRequest = null;
-            if(!authenticationLog.getTraffic().isEmpty()){
-                lastRequest = authenticationLog.getTraffic().getLast();
-            }
-
-            if(lastRequest != null && lastRequest.completedSince().toMillis() > 1000 ) {
-                break;
-            }
-            LOG.debug("Wait for pending requests...");
-            // ToDo: Detect endless loop!
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
-        }
+    private void waitForNetworkIdle(AuthenticationLog completedLog, AuthenticationLog startedLog) {
+        new NetworkIdleWaiter(NETWORK_QUIET_PERIOD, MAX_INFLIGHT_DOCUMENT_WAIT, Duration.ofSeconds(config.getPageLoadTimeoutInSeconds()))
+                .waitForIdle(completedLog, startedLog);
     }
 
     private void waitForPageLoaded() {
