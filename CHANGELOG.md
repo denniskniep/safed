@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replaced `Initiator.fromJson()` (removed in newer Selenium versions) when parsing BiDi request data
 - Dev environment: adapted Keycloak config to 26.8 (bind to `0.0.0.0`, health endpoint enabled, `KC_HTTP_ACCESS_LOG_ENABLED`, no trailing slash in `KEYCLOAK_URL`); `wait-for-keycloak.sh` optionally waits for the health endpoint (`KEYCLOAK_HEALTH_URL`)
 - Added project URL and SCM information to `pom.xml`
+- GitHub workflow: runner pinned to `ubuntu-24.04` instead of `ubuntu-latest`, so runner image upgrades (Docker, Compose, JDKs) no longer change the build silently
+- GitHub workflow: updated Github Actions to latest versions to avoid warnings in the build 
 
 ### Fixed
 
