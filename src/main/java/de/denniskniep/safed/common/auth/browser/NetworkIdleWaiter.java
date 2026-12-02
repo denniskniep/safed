@@ -20,7 +20,7 @@ import java.util.stream.Stream;
  *     <li>no response event (started or completed) arrived within the quiet period and</li>
  *     <li>every document whose response has started also has completed.</li>
  * </ol>
- * Waiting for an in-flight document is bounded by {@code maxInflightDocumentWait}: Chromium sporadically emits no
+ * Waiting for an in-flight resource is bounded by {@code maxInflightResourceWait}: Chromium sporadically emits no
  * {@code network.responseCompleted} for a document (e.g. the target of a redirect), so waiting for it unbounded would hang.
  * In that case the caller has to fall back to the {@code network.responseStarted} event.
  * <p>
@@ -34,13 +34,13 @@ class NetworkIdleWaiter {
 
     private final ResourceType resourceType;
     private final Duration quietPeriod;
-    private final Duration maxInflightDocumentWait;
+    private final Duration maxInflightResourceWait;
     private final Duration timeout;
 
-    NetworkIdleWaiter(ResourceType resourceType, Duration quietPeriod, Duration maxInflightDocumentWait, Duration timeout) {
+    NetworkIdleWaiter(ResourceType resourceType, Duration quietPeriod, Duration maxInflightResourceWait, Duration timeout) {
         this.resourceType = resourceType;
         this.quietPeriod = quietPeriod;
-        this.maxInflightDocumentWait = maxInflightDocumentWait;
+        this.maxInflightResourceWait = maxInflightResourceWait;
         this.timeout = timeout;
     }
 
@@ -48,7 +48,7 @@ class NetworkIdleWaiter {
         final Instant start = Instant.now();
         while (true) {
             if (Duration.between(start, Instant.now()).compareTo(timeout) > 0) {
-                LOG.warn("Network did not become idle within {}ms, continuing. Pending resource of type {}: {}",
+                LOG.warn("Network did not become idle within {}ms, continuing. Pending resources of type {}: {}",
                         timeout.toMillis(), resourceType, pendingResources(completedLog, startedLog, resourceType));
                 return;
             }
@@ -62,13 +62,13 @@ class NetworkIdleWaiter {
                     return;
                 }
                 final boolean allPendingTooLong = pending.stream()
-                        .allMatch(p -> p.completedSince().compareTo(maxInflightDocumentWait) > 0);
+                        .allMatch(p -> p.completedSince().compareTo(maxInflightResourceWait) > 0);
                 if (allPendingTooLong) {
-                    LOG.warn("No responseCompleted event within {}ms for started document(s), continuing: {}",
-                            maxInflightDocumentWait.toMillis(), pending);
+                    LOG.warn("No responseCompleted event within {}ms for started resource(s) of type {}, continuing: {}",
+                            maxInflightResourceWait.toMillis(), resourceType, pending);
                     return;
                 }
-                LOG.debug("Wait for in-flight documents: {}", pending);
+                LOG.debug("Wait for in-flight resources of type {}: {}", resourceType, pending);
             } else {
                 LOG.debug("Wait for pending requests...");
             }
