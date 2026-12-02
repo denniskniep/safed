@@ -575,7 +575,14 @@ public class Browser implements AutoCloseable {
             LOG.warn("Killing process for fast shutdown did not work.", e);
         }
         if (driver != null) {
-            driver.quit();
+            try {
+                driver.quit();
+            } catch (Exception e) {
+                // Chrome was already killed above, so chromedriver may close the BiDi WebSocket before Selenium does
+                // ("java.io.IOException: Output closed"). The browser is discarded anyway, so this must not fail the scan.
+                // Selenium stops the chromedriver service in quit() even if closing the connection fails.
+                LOG.warn("Quitting WebDriver did not work cleanly.", e);
+            }
         }
     }
 }

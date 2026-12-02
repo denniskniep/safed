@@ -28,12 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added project URL and SCM information to `pom.xml`
 - GitHub workflow: runner pinned to `ubuntu-24.04` instead of `ubuntu-latest`, so runner image upgrades (Docker, Compose, JDKs) no longer change the build silently
 - GitHub workflow: updated Github Actions to latest versions to avoid warnings in the build 
+- Waiting for the network to settle gives up after 5s without any network event instead of waiting up to 5s for each started document, and after the page load timeout if background traffic never stops
 
 ### Fixed
 
 - Authentication traffic log was not thread-safe: concurrently arriving BiDi `network.responseCompleted` events could get lost
 - Sporadic scan failures "Can not find first non redirect Response after captured request!": Chromium sporadically emits no BiDi `network.responseCompleted` event for the document a redirect leads to; the `network.responseStarted` event is now used as fallback
 - Waiting for the network to settle now also considers BiDi `network.responseStarted` events and waits (max. 5s) for documents whose response has started but not completed; previously it waited endlessly if no traffic arrived
+- Scans sporadically failed with "WebDriverException: java.io.IOException: Output closed" while the browser was shut down after a successful scan; errors of `driver.quit()` are now logged as warning
 - Docker image build failed on `debian:sid-slim` with "No UID is available in the range 1000-999" while installing Chromium (adduser `REUSE_IDS=no` default); the image now enables `REUSE_IDS=yes`
 
 ## [1.6.0] - 2026-11-18
