@@ -8,6 +8,9 @@
 
     <logger name="de.denniskniep.safed" level="DEBUG"/>
 
+    <!-- Testcontainers logs the docker compose output (e.g. image build errors) at INFO on the "tc.*" loggers -->
+    <logger name="tc" level="INFO"/>
+
     <root level="WARN">
         <appender-ref ref="CONSOLE"/>
     </root>

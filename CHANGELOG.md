@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replaced `Initiator.fromJson()` (removed in newer Selenium versions) when parsing BiDi request data
 - Dev environment: adapted Keycloak config to 26.8 (bind to `0.0.0.0`, health endpoint enabled, `KC_HTTP_ACCESS_LOG_ENABLED`, no trailing slash in `KEYCLOAK_URL`); `wait-for-keycloak.sh` optionally waits for the health endpoint (`KEYCLOAK_HEALTH_URL`)
 - Added project URL and SCM information to `pom.xml`
+- GitHub workflow: runner pinned to `ubuntu-24.04` instead of `ubuntu-latest`, so runner image upgrades (Docker, Compose, JDKs) no longer change the build silently
+- GitHub workflow: updated GitHub Actions (`actions/checkout`, `actions/setup-java`, `actions/upload-artifact`) to their latest versions to avoid deprecation warnings in the build
+- Container tests log the Testcontainers output (`tc.*` loggers, e.g. docker compose image build errors) at INFO
+
+### Fixed
+
+- Docker image build failed on `debian:sid-slim` with "No UID is available in the range 1000-999" while installing Chromium (adduser `REUSE_IDS=no` default); the image now enables `REUSE_IDS=yes`
 
 ## [1.6.0] - 2026-11-18
 
