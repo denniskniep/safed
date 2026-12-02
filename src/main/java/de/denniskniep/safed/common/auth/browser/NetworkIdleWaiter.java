@@ -89,7 +89,7 @@ class NetworkIdleWaiter {
                 .map(NetworkIdleWaiter::key)
                 .collect(Collectors.toSet());
         return startedLog.getTraffic().stream()
-                .filter(resourceType::matchesType)
+                .filter(resourceType::matches)
                 .filter(r -> !completedKeys.contains(key(r)))
                 .toList();
     }

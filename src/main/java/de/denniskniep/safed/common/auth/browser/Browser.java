@@ -404,9 +404,9 @@ public class Browser implements AutoCloseable {
             }
 
             var capturedRequestId = capturedRequest.get().getRequest().getRequestId();
-            var capturedResponse = authLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && ResourceType.DOCUMENT.matchesType(t));
+            var capturedResponse = authLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && ResourceType.DOCUMENT.matches(t));
             if (capturedResponse.isEmpty()) {
-                capturedResponse = startedLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && ResourceType.DOCUMENT.matchesType(t));
+                capturedResponse = startedLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && ResourceType.DOCUMENT.matches(t));
                 capturedResponse.ifPresent(requestResponse -> LOG.warn("No responseCompleted event for the document after captured request {}, using responseStarted event of {} instead",
                         capturedRequest.get().getRequest().getUrl(), requestResponse.getRequest().getUrl()));
             }
