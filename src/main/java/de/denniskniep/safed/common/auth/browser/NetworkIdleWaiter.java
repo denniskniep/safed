@@ -42,21 +42,21 @@ class NetworkIdleWaiter {
     private final ResourceType resourceType;
     private final Duration quietPeriod;
     private final Duration idleTimeout;
-    private final Duration timeout;
+    private final Duration pageLoadTimeout;
 
-    NetworkIdleWaiter(ResourceType resourceType, Duration quietPeriod, Duration idleTimeout, Duration timeout) {
+    NetworkIdleWaiter(ResourceType resourceType, Duration quietPeriod, Duration idleTimeout, Duration pageLoadTimeout) {
         this.resourceType = resourceType;
         this.quietPeriod = quietPeriod;
         this.idleTimeout = idleTimeout;
-        this.timeout = timeout;
+        this.pageLoadTimeout = pageLoadTimeout;
     }
 
     void waitForIdle(AuthenticationLog completedLog, AuthenticationLog startedLog) {
         final Instant start = Instant.now();
         while (true) {
-            if (Duration.between(start, Instant.now()).compareTo(timeout) > 0) {
+            if (Duration.between(start, Instant.now()).compareTo(pageLoadTimeout) > 0) {
                 LOG.warn("Network did not become idle within {}ms, continuing. Pending resources of type {}: {}",
-                        timeout.toMillis(), resourceType, pendingResources(completedLog, startedLog, resourceType));
+                        pageLoadTimeout.toMillis(), resourceType, pendingResources(completedLog, startedLog, resourceType));
                 return;
             }
 

@@ -509,8 +509,8 @@ public class Browser implements AutoCloseable {
     }
 
     private void waitForNetworkIdle(AuthenticationLog completedLog, AuthenticationLog startedLog, ResourceType resourceType) {
-        final Duration timeout = Duration.ofSeconds(config.getPageLoadTimeoutInSeconds());
-        new NetworkIdleWaiter(resourceType, NETWORK_QUIET_PERIOD, NETWORK_IDLE_TIMEOUT, timeout).waitForIdle(completedLog, startedLog);
+        final Duration pageLoadTimeout = Duration.ofSeconds(config.getPageLoadTimeoutInSeconds());
+        new NetworkIdleWaiter(resourceType, NETWORK_QUIET_PERIOD, NETWORK_IDLE_TIMEOUT, pageLoadTimeout).waitForIdle(completedLog, startedLog);
     }
 
     private void waitForPageLoaded() {
