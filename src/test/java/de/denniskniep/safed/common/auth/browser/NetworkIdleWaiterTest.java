@@ -48,25 +48,25 @@ class NetworkIdleWaiterTest {
     }
 
     @Test
-    void pendingDocuments_distinguishesRedirectHopsOfSameRequestId() {
+    void pendingResources_distinguishesRedirectHopsOfSameRequestId() {
         var completed = new AuthenticationLog();
         var started = new AuthenticationLog();
         addAged(started, details("1", 0, "Document", 302), Duration.ZERO);
         addAged(completed, details("1", 0, "Document", 302), Duration.ZERO);
         addAged(started, details("1", 1, "Document", 200), Duration.ZERO);
 
-        var pending = NetworkIdleWaiter.pendingDocuments(completed, started);
+        var pending = NetworkIdleWaiter.pendingResources(completed, started, ResourceType.DOCUMENT);
 
         assertThat(pending).hasSize(1);
         assertThat(pending.getFirst().getResponseDetails().getRedirectCount()).isEqualTo(1);
     }
 
     @Test
-    void pendingDocuments_ignoresNonDocuments() {
+    void pendingResources_ignoresNonDocuments() {
         var started = new AuthenticationLog();
         addAged(started, details("1", 0, "Script", 200), Duration.ZERO);
 
-        assertThat(NetworkIdleWaiter.pendingDocuments(new AuthenticationLog(), started)).isEmpty();
+        assertThat(NetworkIdleWaiter.pendingResources(new AuthenticationLog(), started, ResourceType.DOCUMENT)).isEmpty();
     }
 
     @Test
@@ -78,7 +78,7 @@ class NetworkIdleWaiterTest {
         // in-flight subresources must not block
         addAged(started, details("2", 0, "Script", 200), Duration.ofSeconds(2));
 
-        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, LONG).waitForIdle(completed, started));
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, LONG).waitForIdle(completed, started, ResourceType.DOCUMENT));
 
         assertThat(elapsed).isLessThan(1000);
     }
@@ -93,10 +93,10 @@ class NetworkIdleWaiterTest {
         CompletableFuture.runAsync(() -> completed.add(document),
                 CompletableFuture.delayedExecutor(500, TimeUnit.MILLISECONDS));
 
-        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, LONG).waitForIdle(completed, started));
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, LONG).waitForIdle(completed, started, ResourceType.DOCUMENT));
 
         assertThat(elapsed).isBetween(500L, 3000L);
-        assertThat(NetworkIdleWaiter.pendingDocuments(completed, started)).isEmpty();
+        assertThat(NetworkIdleWaiter.pendingResources(completed, started, ResourceType.DOCUMENT)).isEmpty();
     }
 
     @Test
@@ -105,7 +105,7 @@ class NetworkIdleWaiterTest {
         addAged(started, details("1", 0, "Document", 200), Duration.ZERO);
 
         long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, Duration.ofMillis(500), LONG)
-                .waitForIdle(new AuthenticationLog(), started));
+                .waitForIdle(new AuthenticationLog(), started, ResourceType.DOCUMENT));
 
         assertThat(elapsed).isBetween(500L, 3000L);
     }
@@ -113,7 +113,7 @@ class NetworkIdleWaiterTest {
     @Test
     void waitForIdle_returnsAfterTimeout_whenNoTrafficArrives() {
         long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, Duration.ofMillis(500))
-                .waitForIdle(new AuthenticationLog(), new AuthenticationLog()));
+                .waitForIdle(new AuthenticationLog(), new AuthenticationLog(), ResourceType.DOCUMENT));
 
         assertThat(elapsed).isBetween(500L, 3000L);
     }
@@ -127,7 +127,7 @@ class NetworkIdleWaiterTest {
         addAged(started, details("1", 0, "Script", 200), Duration.ZERO);
 
         long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(Duration.ofMillis(400), LONG, LONG)
-                .waitForIdle(completed, started));
+                .waitForIdle(completed, started, ResourceType.DOCUMENT));
 
         assertThat(elapsed).isGreaterThanOrEqualTo(400L);
     }

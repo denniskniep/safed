@@ -1,6 +1,5 @@
 package de.denniskniep.safed.common.auth.browser;
 
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,12 +42,12 @@ class NetworkIdleWaiter {
         this.timeout = timeout;
     }
 
-    void waitForIdle(AuthenticationLog completedLog, AuthenticationLog startedLog) {
+    void waitForIdle(AuthenticationLog completedLog, AuthenticationLog startedLog, ResourceType resourceType) {
         final Instant start = Instant.now();
         while (true) {
             if (Duration.between(start, Instant.now()).compareTo(timeout) > 0) {
-                LOG.warn("Network did not become idle within {}ms, continuing. Pending documents: {}",
-                        timeout.toMillis(), pendingDocuments(completedLog, startedLog));
+                LOG.warn("Network did not become idle within {}ms, continuing. Pending resource of type {}: {}",
+                        timeout.toMillis(), resourceType, pendingResources(completedLog, startedLog, resourceType));
                 return;
             }
 
@@ -56,7 +55,7 @@ class NetworkIdleWaiter {
             final boolean quiet = lastEvent.isPresent()
                     && Duration.between(lastEvent.get(), Instant.now()).compareTo(quietPeriod) > 0;
             if (quiet) {
-                final List<RequestResponse> pending = pendingDocuments(completedLog, startedLog);
+                final List<RequestResponse> pending = pendingResources(completedLog, startedLog, resourceType);
                 if (pending.isEmpty()) {
                     return;
                 }
@@ -82,21 +81,17 @@ class NetworkIdleWaiter {
     }
 
     /**
-     * Documents with a responseStarted but without a responseCompleted event. Redirect hops share the requestId
+     * Resources like 'Documents' with a responseStarted but without a responseCompleted event. Redirect hops share the requestId
      * and are distinguished by their redirectCount.
      */
-    static List<RequestResponse> pendingDocuments(AuthenticationLog completedLog, AuthenticationLog startedLog) {
+    static List<RequestResponse> pendingResources(AuthenticationLog completedLog, AuthenticationLog startedLog, ResourceType resourceType) {
         final Set<String> completedKeys = completedLog.getTraffic().stream()
                 .map(NetworkIdleWaiter::key)
                 .collect(Collectors.toSet());
         return startedLog.getTraffic().stream()
-                .filter(NetworkIdleWaiter::isDocument)
+                .filter(resourceType::matchesType)
                 .filter(r -> !completedKeys.contains(key(r)))
                 .toList();
-    }
-
-    static boolean isDocument(RequestResponse r) {
-        return r.getRequest() != null && StringUtils.equalsIgnoreCase(r.getRequest().getResourceType(), "Document");
     }
 
     private static String key(RequestResponse r) {

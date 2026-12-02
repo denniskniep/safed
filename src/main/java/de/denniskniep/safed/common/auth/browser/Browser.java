@@ -2,22 +2,17 @@ package de.denniskniep.safed.common.auth.browser;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.denniskniep.safed.common.auth.browser.bidi.*;
+import de.denniskniep.safed.common.auth.browser.bidi.Network;
+import de.denniskniep.safed.common.auth.browser.bidi.RequestDataWithBody;
 import de.denniskniep.safed.common.auth.browser.selenium.SeleniumAction;
 import de.denniskniep.safed.common.error.LazyMetadata;
-import de.denniskniep.safed.common.utils.KeyProvider;
-import de.denniskniep.safed.common.scans.Page;
 import de.denniskniep.safed.common.error.RuntimeExceptionWithMetadata;
+import de.denniskniep.safed.common.scans.Page;
+import de.denniskniep.safed.common.utils.KeyProvider;
 import de.denniskniep.safed.common.utils.UrlUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.NoSuchWindowException;
-import org.openqa.selenium.OutputType;
-import org.openqa.selenium.TakesScreenshot;
-import org.openqa.selenium.TimeoutException;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WindowType;
+import org.apache.commons.lang3.Strings;
+import org.openqa.selenium.*;
 import org.openqa.selenium.bidi.HasBiDi;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeDriverService;
@@ -33,7 +28,7 @@ import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
-import java.awt.Image;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -43,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.*;
+import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -55,39 +51,39 @@ public class Browser implements AutoCloseable {
     private static final Duration MAX_INFLIGHT_DOCUMENT_WAIT = Duration.ofSeconds(5);
 
     private static final String FORM_INIT = """
-        function exec(method, path, params) {
-  
-          if(document == null){
-            throw new Error("document is null!");
-          }
-          if(document.body == null){
-            throw new Error("document.body is null!");
-          }
-
-          const form = document.createElement('form');
-          if(form == null){
-            throw new Error("form could not be created!");
-          }
-          form.method = method;
-          form.action = path;
- 
-          for (var key of Object.keys(params)){
-            const input = document.createElement('input');
-             if(form == null){
-                throw new Error("input could not be created!");
-             }
-            input.type="hidden";
-            input.id=key;
-            input.name=key;
-            input.value=params[key];
-            form.appendChild(input);
-          }
-
-          document.body.appendChild(form);
-          form.submit();
-        }
-        exec("%s","%s", %s)
-    """;
+                function exec(method, path, params) {
+            
+                  if(document == null){
+                    throw new Error("document is null!");
+                  }
+                  if(document.body == null){
+                    throw new Error("document.body is null!");
+                  }
+            
+                  const form = document.createElement('form');
+                  if(form == null){
+                    throw new Error("form could not be created!");
+                  }
+                  form.method = method;
+                  form.action = path;
+            
+                  for (var key of Object.keys(params)){
+                    const input = document.createElement('input');
+                     if(form == null){
+                        throw new Error("input could not be created!");
+                     }
+                    input.type="hidden";
+                    input.id=key;
+                    input.name=key;
+                    input.value=params[key];
+                    form.appendChild(input);
+                  }
+            
+                  document.body.appendChild(form);
+                  form.submit();
+                }
+                exec("%s","%s", %s)
+            """;
 
     private final WebDriver driver;
     private final BrowserConfig config;
@@ -97,11 +93,11 @@ public class Browser implements AutoCloseable {
 
     private final ChromeDriverService service;
 
-    public static Browser create(){
+    public static Browser create() {
         return create(new BrowserConfig());
     }
 
-    public static Browser create(BrowserConfig config){
+    public static Browser create(BrowserConfig config) {
         Exception lastException = null;
         int i;
         for (i = 1; i < 4; i++) {
@@ -109,7 +105,7 @@ public class Browser implements AutoCloseable {
                 // ToDo: Investigate why this occasionally fail and remove the retry logic
                 LOG.debug("Starting Browser (attempt #{})", i);
                 return new Browser(config);
-            }catch (Exception e){
+            } catch (Exception e) {
                 lastException = e;
                 LOG.debug(e.getMessage(), e);
                 try {
@@ -123,7 +119,7 @@ public class Browser implements AutoCloseable {
     }
 
     private Browser(BrowserConfig config) {
-        try{
+        try {
             this.config = config;
 
             // unique, empty profile per run
@@ -154,8 +150,8 @@ public class Browser implements AutoCloseable {
                 configureCerts(config, options);
             }
 
-            if(config.getHostResolverRules() != null && !config.getHostResolverRules().isEmpty()){
-                options.addArguments("--host-resolver-rules="+ asHostResolverArgs(config.getHostResolverRules()));
+            if (config.getHostResolverRules() != null && !config.getHostResolverRules().isEmpty()) {
+                options.addArguments("--host-resolver-rules=" + asHostResolverArgs(config.getHostResolverRules()));
             }
 
             this.service = new ChromeDriverService.Builder()
@@ -172,9 +168,9 @@ public class Browser implements AutoCloseable {
             browserExtension.checkExtensionLoaded(driver);
 
             driver.switchTo().newWindow(WindowType.TAB);
-        }catch (Exception e){
+        } catch (Exception e) {
             throw new RuntimeExceptionWithMetadata("Starting Browser failed! " + e.getMessage(), e, LazyMetadata.list(
-                LazyMetadata.ofOne(LazyMetadata.BROWSER_LOGS, () -> chromeLogs.toString())
+                    LazyMetadata.ofOne(LazyMetadata.BROWSER_LOGS, () -> chromeLogs.toString())
             ));
         }
     }
@@ -197,7 +193,7 @@ public class Browser implements AutoCloseable {
 
             LOG.debug("NSS database location: {}", nssDbDir.toAbsolutePath());
 
-            if(config.hasMtlsConfig()){
+            if (config.hasMtlsConfig()) {
                 Path certPath = Path.of(this.config.getClientCertX509CertPemFilePath());
                 Path keyPath = Path.of(this.config.getClientCertPrivateKeyPemFilePath());
                 Path pkcs12Path = tmpProfileDir.resolve("client.p12");
@@ -219,13 +215,13 @@ public class Browser implements AutoCloseable {
 
                 // Autoselect cert
                 options.setExperimentalOption("prefs", Map.of(
-                    "profile.managed_auto_select_certificate_for_urls", List.of("{\"pattern\":\"*\",\"filter\":{}}")
+                        "profile.managed_auto_select_certificate_for_urls", List.of("{\"pattern\":\"*\",\"filter\":{}}")
                 ));
             }
 
             int i = 0;
-            var trustedCAs = config.getTrustedRootCa() == null ?  new ArrayList<String>():  config.getTrustedRootCa();
-            for (var rootCa : trustedCAs){
+            var trustedCAs = config.getTrustedRootCa() == null ? new ArrayList<String>() : config.getTrustedRootCa();
+            for (var rootCa : trustedCAs) {
                 Path rootCaPath = Path.of(rootCa).toAbsolutePath();
                 LOG.debug("Configured Trusted root CA from: {}", rootCaPath);
 
@@ -292,57 +288,57 @@ public class Browser implements AutoCloseable {
         }
     }
 
-    private JavascriptExecutor getDriverAsJavascriptExecutor(){
+    private JavascriptExecutor getDriverAsJavascriptExecutor() {
         if (!(driver instanceof JavascriptExecutor)) {
             throw new RuntimeException("WebDriver instance must implement JavascriptExecutor");
         }
-        return (JavascriptExecutor)driver;
+        return (JavascriptExecutor) driver;
     }
 
-    private HasDevTools getDriverWithDevTools(){
+    private HasDevTools getDriverWithDevTools() {
         if (!(driver instanceof HasDevTools)) {
             throw new RuntimeException("WebDriver instance must implement HasDevTools");
         }
-        return (HasDevTools)driver;
+        return (HasDevTools) driver;
     }
 
-    private HasBiDi getDriverWithBiDi(){
+    private HasBiDi getDriverWithBiDi() {
         if (!(driver instanceof HasBiDi)) {
             throw new RuntimeException("WebDriver instance must implement HasBiDi");
         }
-        return (HasBiDi)driver;
+        return (HasBiDi) driver;
     }
 
-    private TakesScreenshot getScreenshotDriver(){
+    private TakesScreenshot getScreenshotDriver() {
         if (!(driver instanceof TakesScreenshot)) {
             throw new RuntimeException("WebDriver instance must implement TakesScreenshot");
         }
-        return (TakesScreenshot)driver;
+        return (TakesScreenshot) driver;
     }
 
-    public Page execute(HttpRequest httpRequest){
-        return execute(httpRequest, r -> StringUtils.equalsIgnoreCase(r.getMethod(), httpRequest.method()) && UrlUtils.laxEquals(r.getUrl(), httpRequest.url()));
+    public Page execute(HttpRequest httpRequest) {
+        return execute(httpRequest, r -> Strings.CI.equals(r.getMethod(), httpRequest.method()) && UrlUtils.laxEquals(r.getUrl(), httpRequest.url()));
     }
 
-    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition){
+    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition) {
         return execute(httpRequest, captureRequestCondition, new ArrayList<>());
     }
 
-    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition, List<SeleniumAction> seleniumActions){
+    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition, List<SeleniumAction> seleniumActions) {
         final AuthenticationLog authLog = new AuthenticationLog();
 
         ReachabilityChecker.check(httpRequest.url(), Long.valueOf(config.getPageLoadTimeoutInSeconds()).intValue(), config.getHostResolverRules());
 
         var errorMetadataCollectors = LazyMetadata.list(
-            LazyMetadata.ofOne(LazyMetadata.TITLE, () -> driver.getTitle()),
-            LazyMetadata.ofOne(LazyMetadata.CURRENT_URL, () -> driver.getCurrentUrl()),
-            LazyMetadata.ofList(LazyMetadata.TRAFFIC_LOG, () -> authLog.getTraffic().stream().map(RequestResponse::asShortLog).toList()),
-            LazyMetadata.ofOne(LazyMetadata.BROWSER_LOGS, () -> chromeLogs.toString()),
-            LazyMetadata.ofOne(LazyMetadata.VISIBLE_TEXT, () -> driver.findElement(By.tagName("body")).getText()),
-            LazyMetadata.ofOne(LazyMetadata.SCREENSHOT, () -> "data:image/jpeg;base64,"+ takeScreenshot())
+                LazyMetadata.ofOne(LazyMetadata.TITLE, driver::getTitle),
+                LazyMetadata.ofOne(LazyMetadata.CURRENT_URL, driver::getCurrentUrl),
+                LazyMetadata.ofList(LazyMetadata.TRAFFIC_LOG, () -> authLog.getTraffic().stream().map(RequestResponse::asShortLog).toList()),
+                LazyMetadata.ofOne(LazyMetadata.BROWSER_LOGS, chromeLogs::toString),
+                LazyMetadata.ofOne(LazyMetadata.VISIBLE_TEXT, () -> driver.findElement(By.tagName("body")).getText()),
+                LazyMetadata.ofOne(LazyMetadata.SCREENSHOT, () -> "data:image/jpeg;base64," + takeScreenshot())
         );
 
-        try(var network = new Network(driver)) {
+        try (var network = new Network(driver)) {
             RequestResponseLogHandler requestResponseLogHandler = new RequestResponseLogHandler(authLog);
             network.onResponseCompleted(requestResponseLogHandler);
             // Used to wait for in-flight documents and as fallback source: Chromium sporadically emits
@@ -350,7 +346,7 @@ public class Browser implements AutoCloseable {
             final AuthenticationLog startedLog = new AuthenticationLog();
             network.onResponseStarted(new RequestResponseLogHandler(startedLog));
 
-            if (StringUtils.equalsIgnoreCase("GET", httpRequest.method())) {
+            if (Strings.CI.equals("GET", httpRequest.method())) {
                 driver.get(httpRequest.url());
             } else {
                 String bodyParams;
@@ -365,32 +361,32 @@ public class Browser implements AutoCloseable {
             var timeout = Duration.ofSeconds(config.getPageLoadTimeoutInSeconds());
             var pollingEvery = Duration.ofMillis(500);
 
-            waitForNetworkIdle(authLog, startedLog);
+            waitForNetworkIdle(authLog, startedLog, ResourceType.DOCUMENT);
             waitForPageLoaded();
 
-            if(StringUtils.equalsIgnoreCase("Privacy error", driver.getTitle())) {
+            if (Strings.CI.equals("Privacy error", driver.getTitle())) {
                 throw new RuntimeExceptionWithMetadata(errorMetadataCollectors);
             }
 
-            if(!seleniumActions.isEmpty()){
-                var i=0;
-                for(var seleniumAction : seleniumActions){
-                    try{
+            if (!seleniumActions.isEmpty()) {
+                var i = 0;
+                for (var seleniumAction : seleniumActions) {
+                    try {
                         seleniumAction.execute(driver);
-                    }catch(Exception e){
-                        throw new  RuntimeException("Error during SeleniumAction["+i+"] execution: " + e.getMessage(), e);
+                    } catch (Exception e) {
+                        throw new RuntimeException("Error during SeleniumAction[" + i + "] execution: " + e.getMessage(), e);
                     }
 
-                    waitForNetworkIdle(authLog, startedLog);
+                    waitForNetworkIdle(authLog, startedLog, ResourceType.DOCUMENT);
                     waitForPageLoaded();
                     i++;
                 }
             }
 
             WebDriverWait wait = new WebDriverWait(driver, timeout, pollingEvery);
-            try{
+            try {
                 wait.until(webDriver -> authLog.find(t -> captureRequestCondition.test(t.getRequest())).isPresent());
-            }catch(TimeoutException e){
+            } catch (TimeoutException e) {
                 throw new RuntimeExceptionWithMetadata("Timeout waiting for captured request!", e, errorMetadataCollectors);
             }
 
@@ -402,55 +398,53 @@ public class Browser implements AutoCloseable {
 
 
             var capturedRequest = authLog.find(t -> captureRequestCondition.test(t.getRequest()));
-            errorMetadataCollectors.add(LazyMetadata.ofOne(LazyMetadata.CAPTURED_REQUEST_URL, () -> capturedRequest.isPresent() ? capturedRequest.get().getRequest().getUrl() : "" ));
-            if(capturedRequest.isEmpty()) {
+            errorMetadataCollectors.add(LazyMetadata.ofOne(LazyMetadata.CAPTURED_REQUEST_URL, () -> capturedRequest.isPresent() ? capturedRequest.get().getRequest().getUrl() : ""));
+            if (capturedRequest.isEmpty()) {
                 throw new RuntimeExceptionWithMetadata("No captured request found!", errorMetadataCollectors);
             }
 
             var capturedRequestId = capturedRequest.get().getRequest().getRequestId();
-            var capturedResponse = authLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && isDocument(t));
-            if(capturedResponse.isEmpty()) {
-                capturedResponse = startedLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && isDocument(t));
-                if(capturedResponse.isPresent()) {
-                    LOG.warn("No responseCompleted event for the document after captured request {}, using responseStarted event of {} instead",
-                            capturedRequest.get().getRequest().getUrl(), capturedResponse.get().getRequest().getUrl());
-                }
+            var capturedResponse = authLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && ResourceType.DOCUMENT.matchesType(t));
+            if (capturedResponse.isEmpty()) {
+                capturedResponse = startedLog.findStartingAt(capturedRequestId, t -> noRedirect(t) && ResourceType.DOCUMENT.matchesType(t));
+                capturedResponse.ifPresent(requestResponse -> LOG.warn("No responseCompleted event for the document after captured request {}, using responseStarted event of {} instead",
+                        capturedRequest.get().getRequest().getUrl(), requestResponse.getRequest().getUrl()));
             }
-            if(capturedResponse.isEmpty()) {
+            if (capturedResponse.isEmpty()) {
                 LOG.warn("No non redirect document response after captured request {}. Traffic (responseCompleted):{}{}{}Traffic (responseStarted):{}{}",
                         capturedRequest.get().getRequest().getUrl(), System.lineSeparator(), authLog.asShortLogList(), System.lineSeparator(), System.lineSeparator(), startedLog.asShortLogList());
                 throw new RuntimeExceptionWithMetadata("Can not find first non redirect Response after captured request!", errorMetadataCollectors);
             }
 
             return new Page(driver.getCurrentUrl(), driver.getTitle(), driver.getPageSource(), visibleText.toString(), base64Screenshot.toString(), cookies, authLog, capturedRequest.get().getRequest(), capturedResponse.get().getResponse());
-        }catch (Exception e){
+        } catch (Exception e) {
             var additionalErrorInfo = "";
 
-            try{
-                if(isCurrentWindowClosed()){
+            try {
+                if (isCurrentWindowClosed()) {
                     additionalErrorInfo += " CurrentWindow is closed!";
                 }
-            }catch(Exception x){
+            } catch (Exception x) {
                 // attempt to enrich err msg failed!
                 e.addSuppressed(x);
             }
 
-            try{
-                if(StringUtils.equalsIgnoreCase("Privacy error", driver.getTitle())) {
+            try {
+                if (Strings.CI.equals("Privacy error", driver.getTitle())) {
                     additionalErrorInfo += " Privacy error " + getPrivacyErrorDetails() + ";";
                 }
-            }catch(Exception x){
+            } catch (Exception x) {
                 // attempt to enrich err msg failed!
                 e.addSuppressed(x);
             }
 
-            try{
+            try {
                 String currentUrl = driver.getCurrentUrl();
-                Optional<RequestResponse> requestResponse = authLog.find(r -> StringUtils.equalsIgnoreCase(r.getRequest().getUrl(), currentUrl));
-                if(requestResponse.isPresent() && requestResponse.get().getResponse().getStatus() > 399) {
-                    additionalErrorInfo += " returned error code "+requestResponse.get().getResponse().getStatus() + ";";
+                Optional<RequestResponse> requestResponse = authLog.find(r -> Strings.CI.equals(r.getRequest().getUrl(), currentUrl));
+                if (requestResponse.isPresent() && requestResponse.get().getResponse().getStatus() > 399) {
+                    additionalErrorInfo += " returned error code " + requestResponse.get().getResponse().getStatus() + ";";
                 }
-            }catch(Exception x){
+            } catch (Exception x) {
                 // attempt to enrich err msg failed!
                 e.addSuppressed(x);
             }
@@ -459,19 +453,20 @@ public class Browser implements AutoCloseable {
         }
     }
 
-    private String getPrivacyErrorDetails(){
+    private String getPrivacyErrorDetails() {
         try {
             Object errorCode = getDriverAsJavascriptExecutor().executeScript(
                     "var el = document.querySelector('.error-code'); return el ? el.innerText : null;");
             if (errorCode != null && !errorCode.toString().isBlank()) {
                 return errorCode.toString();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         return "";
     }
 
-    private String takeScreenshot()  {
-        try{
+    private String takeScreenshot() {
+        try {
             String base64Original = getScreenshotDriver().getScreenshotAs(OutputType.BASE64);
 
             // Step 2: Decode Base64 → byte[] → BufferedImage
@@ -495,8 +490,8 @@ public class Browser implements AutoCloseable {
 
             // Step 5: Encode Base64
             return Base64.getEncoder().encodeToString(baos.toByteArray());
-        }catch (Exception e){
-            LOG.error("Error during Screenshot creation!",e);
+        } catch (Exception e) {
+            LOG.error("Error during Screenshot creation!", e);
             return null;
         }
     }
@@ -508,20 +503,15 @@ public class Browser implements AutoCloseable {
         final boolean isNoRedirectCode = !REDIRECT_STATUS_CODES.contains(status);
         if (isNoRedirectCode) {
             LOG.debug("handled statusCode={} as no redirect", status);
-        }
-        else {
+        } else {
             LOG.debug("handled statusCode={} as a redirect", status);
         }
         return isNoRedirectCode;
     }
 
-    private boolean isDocument(RequestResponse r) {
-        return NetworkIdleWaiter.isDocument(r);
-    }
-
-    private void waitForNetworkIdle(AuthenticationLog completedLog, AuthenticationLog startedLog) {
-        new NetworkIdleWaiter(NETWORK_QUIET_PERIOD, MAX_INFLIGHT_DOCUMENT_WAIT, Duration.ofSeconds(config.getPageLoadTimeoutInSeconds()))
-                .waitForIdle(completedLog, startedLog);
+    private void waitForNetworkIdle(AuthenticationLog completedLog, AuthenticationLog startedLog, ResourceType resourceType) {
+        final Duration timeout = Duration.ofSeconds(config.getPageLoadTimeoutInSeconds());
+        new NetworkIdleWaiter(NETWORK_QUIET_PERIOD, MAX_INFLIGHT_DOCUMENT_WAIT, timeout).waitForIdle(completedLog, startedLog, resourceType);
     }
 
     private void waitForPageLoaded() {
@@ -550,7 +540,7 @@ public class Browser implements AutoCloseable {
         };
     }
 
-    private boolean isCurrentWindowClosed(){
+    private boolean isCurrentWindowClosed() {
         final List<String> handles = new ArrayList<>(driver.getWindowHandles());
         String current;
         try {
