@@ -10,7 +10,6 @@ import de.denniskniep.safed.common.error.RuntimeExceptionWithMetadata;
 import de.denniskniep.safed.common.scans.Page;
 import de.denniskniep.safed.common.utils.KeyProvider;
 import de.denniskniep.safed.common.utils.UrlUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.openqa.selenium.*;
 import org.openqa.selenium.bidi.HasBiDi;

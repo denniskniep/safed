@@ -17,15 +17,17 @@ import java.util.stream.Stream;
  * <p>
  * The network is considered settled when
  * <ol>
- *     <li>no response event (started or completed) arrived within the quiet period and</li>
- *     <li>every document whose response has started also has completed.</li>
+ *     <li>no response event (started or completed) of any type arrived within the quiet period and</li>
+ *     <li>every request of the tracked {@link ResourceType} whose response has started also has completed.</li>
  * </ol>
  * Waiting for an in-flight resource is bounded by {@code maxInflightResourceWait}: Chromium sporadically emits no
- * {@code network.responseCompleted} for a document (e.g. the target of a redirect), so waiting for it unbounded would hang.
- * In that case the caller has to fall back to the {@code network.responseStarted} event.
+ * {@code network.responseCompleted} for a request (e.g. for the document a redirect leads to), so waiting for it
+ * unbounded would hang. In that case the caller has to fall back to the {@code network.responseStarted} event.
+ * The whole wait is bounded by {@code timeout}; when it is exceeded, waiting stops with a warning instead of an error.
  * <p>
- * Only documents are tracked, not every request: subresources may never complete (long polling, beacons, aborted requests
- * reported via {@code network.fetchError}) and are irrelevant for the captured response, which is always a document.
+ * Only requests of the tracked {@link ResourceType} are checked for completion, not every request: other requests may
+ * never complete (long polling, beacons, aborted requests reported via {@code network.fetchError}). The caller therefore
+ * tracks only the type it depends on, e.g. {@link ResourceType#DOCUMENT} for the captured response.
  */
 class NetworkIdleWaiter {
     private static final Logger LOG = LoggerFactory.getLogger(NetworkIdleWaiter.class);
