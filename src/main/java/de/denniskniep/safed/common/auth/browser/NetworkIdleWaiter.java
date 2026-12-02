@@ -32,17 +32,19 @@ class NetworkIdleWaiter {
 
     private static final Duration POLL_INTERVAL = Duration.ofMillis(100);
 
+    private final ResourceType resourceType;
     private final Duration quietPeriod;
     private final Duration maxInflightDocumentWait;
     private final Duration timeout;
 
-    NetworkIdleWaiter(Duration quietPeriod, Duration maxInflightDocumentWait, Duration timeout) {
+    NetworkIdleWaiter(ResourceType resourceType, Duration quietPeriod, Duration maxInflightDocumentWait, Duration timeout) {
+        this.resourceType = resourceType;
         this.quietPeriod = quietPeriod;
         this.maxInflightDocumentWait = maxInflightDocumentWait;
         this.timeout = timeout;
     }
 
-    void waitForIdle(AuthenticationLog completedLog, AuthenticationLog startedLog, ResourceType resourceType) {
+    void waitForIdle(AuthenticationLog completedLog, AuthenticationLog startedLog) {
         final Instant start = Instant.now();
         while (true) {
             if (Duration.between(start, Instant.now()).compareTo(timeout) > 0) {

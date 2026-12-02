@@ -78,7 +78,7 @@ class NetworkIdleWaiterTest {
         // in-flight subresources must not block
         addAged(started, details("2", 0, "Script", 200), Duration.ofSeconds(2));
 
-        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, LONG).waitForIdle(completed, started, ResourceType.DOCUMENT));
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, QUIET, LONG, LONG).waitForIdle(completed, started));
 
         assertThat(elapsed).isLessThan(1000);
     }
@@ -93,7 +93,7 @@ class NetworkIdleWaiterTest {
         CompletableFuture.runAsync(() -> completed.add(document),
                 CompletableFuture.delayedExecutor(500, TimeUnit.MILLISECONDS));
 
-        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, LONG).waitForIdle(completed, started, ResourceType.DOCUMENT));
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, QUIET, LONG, LONG).waitForIdle(completed, started));
 
         assertThat(elapsed).isBetween(500L, 3000L);
         assertThat(NetworkIdleWaiter.pendingResources(completed, started, ResourceType.DOCUMENT)).isEmpty();
@@ -104,16 +104,16 @@ class NetworkIdleWaiterTest {
         var started = new AuthenticationLog();
         addAged(started, details("1", 0, "Document", 200), Duration.ZERO);
 
-        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, Duration.ofMillis(500), LONG)
-                .waitForIdle(new AuthenticationLog(), started, ResourceType.DOCUMENT));
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, QUIET, Duration.ofMillis(500), LONG)
+                .waitForIdle(new AuthenticationLog(), started));
 
         assertThat(elapsed).isBetween(500L, 3000L);
     }
 
     @Test
     void waitForIdle_returnsAfterTimeout_whenNoTrafficArrives() {
-        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(QUIET, LONG, Duration.ofMillis(500))
-                .waitForIdle(new AuthenticationLog(), new AuthenticationLog(), ResourceType.DOCUMENT));
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, QUIET, LONG, Duration.ofMillis(500))
+                .waitForIdle(new AuthenticationLog(), new AuthenticationLog()));
 
         assertThat(elapsed).isBetween(500L, 3000L);
     }
@@ -126,8 +126,8 @@ class NetworkIdleWaiterTest {
         // a subresource just started, quiet period must be measured from this event
         addAged(started, details("1", 0, "Script", 200), Duration.ZERO);
 
-        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(Duration.ofMillis(400), LONG, LONG)
-                .waitForIdle(completed, started, ResourceType.DOCUMENT));
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, Duration.ofMillis(400), LONG, LONG)
+                .waitForIdle(completed, started));
 
         assertThat(elapsed).isGreaterThanOrEqualTo(400L);
     }
