@@ -5,7 +5,6 @@ import de.denniskniep.safed.common.auth.browser.bidi.ResponseData;
 import de.denniskniep.safed.common.auth.browser.bidi.ResponseDataDetails;
 import org.htmlunit.util.StringUtils;
 
-import java.time.Duration;
 import java.time.Instant;
 
 public record RequestResponse(Instant created, String context, ResponseDataDetails responseDataDetails) {
@@ -23,10 +22,6 @@ public record RequestResponse(Instant created, String context, ResponseDataDetai
 
     public ResponseData getResponse() {
         return responseDataDetails.getResponseData();
-    }
-
-    public Duration completedSince() {
-        return Duration.between(created, Instant.now());
     }
 
     @Override

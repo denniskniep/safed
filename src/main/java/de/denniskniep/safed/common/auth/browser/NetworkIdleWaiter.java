@@ -20,10 +20,15 @@ import java.util.stream.Stream;
  *     <li>no response event (started or completed) of any type arrived within the quiet period and</li>
  *     <li>every request of the tracked {@link ResourceType} whose response has started also has completed.</li>
  * </ol>
- * Waiting for an in-flight resource is bounded by {@code maxInflightResourceWait}: Chromium sporadically emits no
- * {@code network.responseCompleted} for a request (e.g. for the document a redirect leads to), so waiting for it
- * unbounded would hang. In that case the caller has to fall back to the {@code network.responseStarted} event.
- * The whole wait is bounded by {@code timeout}; when it is exceeded, waiting stops with a warning instead of an error.
+ * Waiting stops with a warning instead of an error when
+ * <ul>
+ *     <li>no event arrived within {@code idleTimeout}, counted from the last event or, if there is none since the wait
+ *     started, from the start of the wait. Chromium sporadically emits no {@code network.responseCompleted} for a request
+ *     (e.g. for the document a redirect leads to), so waiting for it unbounded would hang. In that case the caller has
+ *     to fall back to the {@code network.responseStarted} event.</li>
+ *     <li>the whole wait exceeds {@code timeout}. This is needed in addition to {@code idleTimeout}, because continuous
+ *     background traffic (polling, beacons) keeps the network from ever becoming quiet or idle.</li>
+ * </ul>
  * <p>
  * Only requests of the tracked {@link ResourceType} are checked for completion, not every request: other requests may
  * never complete (long polling, beacons, aborted requests reported via {@code network.fetchError}). The caller therefore
@@ -36,13 +41,13 @@ class NetworkIdleWaiter {
 
     private final ResourceType resourceType;
     private final Duration quietPeriod;
-    private final Duration maxInflightResourceWait;
+    private final Duration idleTimeout;
     private final Duration timeout;
 
-    NetworkIdleWaiter(ResourceType resourceType, Duration quietPeriod, Duration maxInflightResourceWait, Duration timeout) {
+    NetworkIdleWaiter(ResourceType resourceType, Duration quietPeriod, Duration idleTimeout, Duration timeout) {
         this.resourceType = resourceType;
         this.quietPeriod = quietPeriod;
-        this.maxInflightResourceWait = maxInflightResourceWait;
+        this.idleTimeout = idleTimeout;
         this.timeout = timeout;
     }
 
@@ -58,18 +63,20 @@ class NetworkIdleWaiter {
             final Optional<Instant> lastEvent = lastEvent(completedLog, startedLog);
             final boolean quiet = lastEvent.isPresent()
                     && Duration.between(lastEvent.get(), Instant.now()).compareTo(quietPeriod) > 0;
+            final List<RequestResponse> pending = pendingResources(completedLog, startedLog, resourceType);
+            if (quiet && pending.isEmpty()) {
+                return;
+            }
+
+            // Events logged before the wait started must not count as idle time of this wait
+            final Instant idleSince = lastEvent.filter(e -> e.isAfter(start)).orElse(start);
+            if (Duration.between(idleSince, Instant.now()).compareTo(idleTimeout) > 0) {
+                LOG.warn("No network event within {}ms, continuing. Pending resources of type {}: {}",
+                        idleTimeout.toMillis(), resourceType, pending);
+                return;
+            }
+
             if (quiet) {
-                final List<RequestResponse> pending = pendingResources(completedLog, startedLog, resourceType);
-                if (pending.isEmpty()) {
-                    return;
-                }
-                final boolean allPendingTooLong = pending.stream()
-                        .allMatch(p -> p.completedSince().compareTo(maxInflightResourceWait) > 0);
-                if (allPendingTooLong) {
-                    LOG.warn("No responseCompleted event within {}ms for started resource(s) of type {}, continuing: {}",
-                            maxInflightResourceWait.toMillis(), resourceType, pending);
-                    return;
-                }
                 LOG.debug("Wait for in-flight resources of type {}: {}", resourceType, pending);
             } else {
                 LOG.debug("Wait for pending requests...");

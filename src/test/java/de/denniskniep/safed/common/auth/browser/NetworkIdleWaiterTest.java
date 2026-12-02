@@ -9,6 +9,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -130,5 +132,47 @@ class NetworkIdleWaiterTest {
                 .waitForIdle(completed, started));
 
         assertThat(elapsed).isGreaterThanOrEqualTo(400L);
+    }
+
+    @Test
+    void waitForIdle_returnsAfterIdleTimeout_whenNoTrafficArrives() {
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, QUIET, Duration.ofMillis(500), LONG)
+                .waitForIdle(new AuthenticationLog(), new AuthenticationLog()));
+
+        assertThat(elapsed).isBetween(500L, 3000L);
+    }
+
+    @Test
+    void waitForIdle_countsIdleTimeoutFromLastEvent() {
+        var completed = new AuthenticationLog();
+        var started = new AuthenticationLog();
+        // document started long ago and never completes
+        addAged(started, details("1", 0, "Document", 200), Duration.ofSeconds(2));
+
+        // a subresource event during the wait restarts the idle timeout
+        CompletableFuture.runAsync(() -> started.add(details("2", 0, "Script", 200)),
+                CompletableFuture.delayedExecutor(300, TimeUnit.MILLISECONDS));
+
+        long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, QUIET, Duration.ofMillis(500), LONG)
+                .waitForIdle(completed, started));
+
+        assertThat(elapsed).isBetween(800L, 3000L);
+    }
+
+    @Test
+    void waitForIdle_returnsAfterTimeout_whenTrafficNeverStops() {
+        var started = new AuthenticationLog();
+        ScheduledExecutorService polling = Executors.newSingleThreadScheduledExecutor();
+        try {
+            // background traffic (e.g. polling) more frequent than the quiet period and the idle timeout
+            polling.scheduleAtFixedRate(() -> started.add(details("poll", 0, "XHR", 200)), 0, 50, TimeUnit.MILLISECONDS);
+
+            long elapsed = elapsedMillis(() -> new NetworkIdleWaiter(ResourceType.DOCUMENT, Duration.ofMillis(400), Duration.ofMillis(400), Duration.ofMillis(1000))
+                    .waitForIdle(new AuthenticationLog(), started));
+
+            assertThat(elapsed).isBetween(1000L, 3000L);
+        } finally {
+            polling.shutdownNow();
+        }
     }
 }

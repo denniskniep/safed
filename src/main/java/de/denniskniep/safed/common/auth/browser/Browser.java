@@ -47,7 +47,7 @@ public class Browser implements AutoCloseable {
 
     private static final Set<Integer> REDIRECT_STATUS_CODES = Set.of(301, 302, 303, 307, 308);
     private static final Duration NETWORK_QUIET_PERIOD = Duration.ofSeconds(1);
-    private static final Duration MAX_INFLIGHT_DOCUMENT_WAIT = Duration.ofSeconds(5);
+    private static final Duration NETWORK_IDLE_TIMEOUT = Duration.ofSeconds(5);
 
     private static final String FORM_INIT = """
                 function exec(method, path, params) {
@@ -510,7 +510,7 @@ public class Browser implements AutoCloseable {
 
     private void waitForNetworkIdle(AuthenticationLog completedLog, AuthenticationLog startedLog, ResourceType resourceType) {
         final Duration timeout = Duration.ofSeconds(config.getPageLoadTimeoutInSeconds());
-        new NetworkIdleWaiter(resourceType, NETWORK_QUIET_PERIOD, MAX_INFLIGHT_DOCUMENT_WAIT, timeout).waitForIdle(completedLog, startedLog);
+        new NetworkIdleWaiter(resourceType, NETWORK_QUIET_PERIOD, NETWORK_IDLE_TIMEOUT, timeout).waitForIdle(completedLog, startedLog);
     }
 
     private void waitForPageLoaded() {
