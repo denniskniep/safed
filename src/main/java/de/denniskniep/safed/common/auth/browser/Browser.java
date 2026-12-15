@@ -164,7 +164,8 @@ public class Browser implements AutoCloseable {
                     .build();
 
             driver = new ChromeDriver(service, options);
-            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
+            // no implicit wait: SeleniumActions wait explicitly (see ElementActionBase), an implicit wait would only delay their polling
+            driver.manage().timeouts().implicitlyWait(Duration.ZERO);
             driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(config.getPageLoadTimeoutInSeconds()));
 
             browserExtension.checkExtensionLoaded(driver);
@@ -369,6 +370,8 @@ public class Browser implements AutoCloseable {
             if(!seleniumActions.isEmpty()){
                 var i=0;
                 for(var seleniumAction : seleniumActions){
+                    // SPAs render their forms after the document is loaded
+                    waitForPageSettled();
                     try{
                         seleniumAction.execute(driver);
                     }catch(Exception e){
@@ -388,6 +391,9 @@ public class Browser implements AutoCloseable {
                 throw new RuntimeExceptionWithMetadata("Timeout waiting for captured request!", e, errorMetadataCollectors);
             }
 
+            switchToOpenWindowIfCurrentClosed();
+            // the page content is evaluated (baseline vs. scan), therefore wait until a SPA finished rendering
+            waitForPageSettled();
             switchToOpenWindowIfCurrentClosed();
             var cookies = driver.manage().getCookies();
             var visibleText = driver.findElement(By.tagName("body")).getText();
@@ -548,6 +554,32 @@ public class Browser implements AutoCloseable {
             }
             return true;
         };
+    }
+
+    private void waitForPageSettled() {
+        var waiter = new PageSettleWaiter(Duration.ofMillis(config.getPageSettleTimeInMs()), Duration.ofSeconds(config.getPageSettleMaxWaitInSeconds()));
+        var start = System.currentTimeMillis();
+        boolean settled = waiter.waitUntilSettled(this::readVisibleTextForSettleCheck);
+        if (config.getPageSettleTimeInMs() > 0 && LOG.isDebugEnabled()) {
+            String url;
+            try {
+                url = driver.getCurrentUrl();
+            } catch (Exception e) {
+                url = "<unknown>";
+            }
+            LOG.debug("Page {} after {}ms, current url: {}", settled ? "settled" : "did not settle", System.currentTimeMillis() - start, url);
+        }
+    }
+
+    private String readVisibleTextForSettleCheck() {
+        try {
+            Object text = getDriverAsJavascriptExecutor().executeScript("return document.body ? document.body.innerText : null;");
+            return text == null ? null : text.toString();
+        } catch (NoSuchWindowException e) {
+            // e.g. popup closed itself after login
+            switchToOpenWindowIfCurrentClosed();
+            throw e;
+        }
     }
 
     private boolean isCurrentWindowClosed(){

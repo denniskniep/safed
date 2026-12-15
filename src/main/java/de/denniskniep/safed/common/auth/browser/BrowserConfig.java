@@ -12,6 +12,11 @@ public class BrowserConfig {
     private Map<String, String> hostResolverRules;
     private boolean debug;
     private long pageLoadTimeoutInSeconds;
+    private long pageSettleTimeInMs = PageSettleWaiter.DEFAULT_SETTLE_TIME_IN_MS;
+    private long pageSettleMaxWaitInSeconds = PageSettleWaiter.DEFAULT_MAX_WAIT_IN_SECONDS;
+    private int signInRetries = DEFAULT_SIGN_IN_RETRIES;
+
+    public static final int DEFAULT_SIGN_IN_RETRIES = 2;
 
     public boolean isDebug() {
         return debug;
@@ -84,5 +89,29 @@ public class BrowserConfig {
 
     public void setPageLoadTimeoutInSeconds(long pageLoadTimeoutInSeconds) {
         this.pageLoadTimeoutInSeconds = pageLoadTimeoutInSeconds;
+    }
+
+    public long getPageSettleTimeInMs() {
+        return pageSettleTimeInMs;
+    }
+
+    public void setPageSettleTimeInMs(long pageSettleTimeInMs) {
+        this.pageSettleTimeInMs = pageSettleTimeInMs;
+    }
+
+    public long getPageSettleMaxWaitInSeconds() {
+        return pageSettleMaxWaitInSeconds;
+    }
+
+    public void setPageSettleMaxWaitInSeconds(long pageSettleMaxWaitInSeconds) {
+        this.pageSettleMaxWaitInSeconds = pageSettleMaxWaitInSeconds;
+    }
+
+    public int getSignInRetries() {
+        return signInRetries;
+    }
+
+    public void setSignInRetries(int signInRetries) {
+        this.signInRetries = signInRetries;
     }
 }

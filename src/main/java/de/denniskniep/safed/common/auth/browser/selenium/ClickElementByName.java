@@ -3,7 +3,7 @@ package de.denniskniep.safed.common.auth.browser.selenium;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
-public class ClickElementByName implements SeleniumAction {
+public class ClickElementByName extends ElementActionBase {
 
     private String name;
 
@@ -17,8 +17,6 @@ public class ClickElementByName implements SeleniumAction {
 
     @Override
     public void execute(WebDriver driver) {
-        var element = By.name(name);
-        var checkInput = driver.findElement(element);
-        checkInput.click();
+        clickWhenReady(driver, By.name(name));
     }
 }

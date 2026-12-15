@@ -13,9 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Test selection by protocol for `AssessmentContainerTests` (`-Dsafed.protocols=saml,oidc,mtls`, case-insensitive, can be combined with smoke mode)
 - `WebhookServiceTest`
 - Startup banners for the example apps (mTLS, OIDC, SAML)
+- Settle wait for single page apps: before each selenium action and before the page is captured, SAFED waits until the visible text has not changed for `page-settle-time-in-ms` (default 2000, `0` disables), at most `page-settle-max-wait-in-seconds` (default 20)
+- Retry of the sign-in initialization (sign-in url, selenium actions, request to the IdP) in a fresh browser, configurable via `sign-in-retries` (default 2)
+- Optional `timeoutInSeconds` for the element selenium actions (`ClickElement*`, `InputText*`, default 30)
 
 ### Changed
 
+- Element selenium actions wait explicitly until the element is displayed and enabled instead of relying on the 5 second implicit wait. Intercepted clicks are retried. The implicit wait is now disabled
+- `ClickElementByCssSelector` and `InputTextByCssSelector` now fail if no displayed element is found in time; before, they skipped the action with a warning (click) or without notice (input)
 - Java 21 → 25 (build, Docker image and GitHub workflow)
 - Spring Boot 3.5.0 → 4.2.0
 - Selenium 4.52.0 → 4.54.0 (now set via `selenium.version` property so all Selenium modules share the same version)

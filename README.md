@@ -140,6 +140,29 @@ sign-in-selenium-actions:
       # timeoutInSeconds: "10"   # optional: how long to wait for the window to appear  
 ```
 
+Element actions (`ClickElement*`, `InputText*`) wait explicitly until a matching element is displayed and enabled, and use the first such element.
+A click that is intercepted (e.g. by a loading overlay) is retried until the timeout. If no element becomes ready in time, the sign-in fails with an error that names the selector.
+Set `timeoutInSeconds` on an action to change the wait (default: 30 seconds):
+
+```yaml
+sign-in-selenium-actions:
+    - type: "InputTextByName"
+      name: "realm"
+      text: "MyRealm"
+      timeoutInSeconds: 60   # optional: how long to wait for the element to be displayed and enabled
+```
+
+### Waiting for single page apps and retrying the sign-in
+Single page apps keep rendering after the browser reports the page as loaded. SAFED therefore waits until the visible text of the page has not changed for `page-settle-time-in-ms`.
+It does this before each selenium action and before it captures the page that is compared with the baseline.
+The sign-in (open `sign-in-url`, run `sign-in-selenium-actions`, wait for the request to the IdP) sends nothing manipulated yet. If it fails, SAFED retries it in a fresh browser.
+
+```yaml
+page-settle-time-in-ms: 2000          # default 2000; 0 disables the settle wait
+page-settle-max-wait-in-seconds: 20   # default 20; upper bound for pages that never settle (tickers, animations)
+sign-in-retries: 2                    # default 2; 0 disables the retry
+```
+
 ## Troubleshooting
 
 | Error | Root Cause                                                                                                                                                                                                           | Potential Solution                                                                                                                                                                                                                                                                         |

@@ -2,6 +2,7 @@ package de.denniskniep.safed.common.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import de.denniskniep.safed.common.auth.browser.BrowserConfig;
+import de.denniskniep.safed.common.auth.browser.PageSettleWaiter;
 
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,13 @@ public abstract class AppConfig {
     private List<String> verificationStrategies;
 
     private long pageLoadTimeoutInSeconds = 60;
+
+    // the page counts as settled once its visible text did not change for this time (0 disables the settle wait)
+    private long pageSettleTimeInMs = PageSettleWaiter.DEFAULT_SETTLE_TIME_IN_MS;
+    // upper bound for the settle wait, e.g. for pages with tickers or animations that never settle
+    private long pageSettleMaxWaitInSeconds = PageSettleWaiter.DEFAULT_MAX_WAIT_IN_SECONDS;
+    // retries of the sign-in initialization (open sign-in url, run sign-in-selenium-actions, wait for the request to the IdP)
+    private int signInRetries = BrowserConfig.DEFAULT_SIGN_IN_RETRIES;
 
     public List<String> getVerificationStrategies() {
         return verificationStrategies;
@@ -94,6 +102,30 @@ public abstract class AppConfig {
         this.pageLoadTimeoutInSeconds = pageLoadTimeoutInSeconds;
     }
 
+    public long getPageSettleTimeInMs() {
+        return pageSettleTimeInMs;
+    }
+
+    public void setPageSettleTimeInMs(long pageSettleTimeInMs) {
+        this.pageSettleTimeInMs = pageSettleTimeInMs;
+    }
+
+    public long getPageSettleMaxWaitInSeconds() {
+        return pageSettleMaxWaitInSeconds;
+    }
+
+    public void setPageSettleMaxWaitInSeconds(long pageSettleMaxWaitInSeconds) {
+        this.pageSettleMaxWaitInSeconds = pageSettleMaxWaitInSeconds;
+    }
+
+    public int getSignInRetries() {
+        return signInRetries;
+    }
+
+    public void setSignInRetries(int signInRetries) {
+        this.signInRetries = signInRetries;
+    }
+
     @JsonIgnore
     public BrowserConfig getBrowserConfig() {
         var browserConfig = new BrowserConfig();
@@ -103,6 +135,9 @@ public abstract class AppConfig {
         browserConfig.setExtraHeaders(this.getExtraHeaders());
         browserConfig.setHostResolverRules(this.getHostResolverRules());
         browserConfig.setPageLoadTimeoutInSeconds(this.getPageLoadTimeoutInSeconds());
+        browserConfig.setPageSettleTimeInMs(this.getPageSettleTimeInMs());
+        browserConfig.setPageSettleMaxWaitInSeconds(this.getPageSettleMaxWaitInSeconds());
+        browserConfig.setSignInRetries(this.getSignInRetries());
         return browserConfig;
     }
 }
