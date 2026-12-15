@@ -324,10 +324,15 @@ public class Browser implements AutoCloseable {
     }
 
     public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition){
-        return execute(httpRequest, captureRequestCondition, new ArrayList<>());
+        return execute(httpRequest, captureRequestCondition, new ArrayList<>(), true);
     }
 
-    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition, List<SeleniumAction> seleniumActions){
+    /**
+     * @param settleCapturedPage wait until the page has settled before it is captured. Only needed if the captured page
+     *                           is evaluated (compared with the baseline); e.g. during sign-in initialization only the
+     *                           captured request to the IdP is used, so the wait would only cost time
+     */
+    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition, List<SeleniumAction> seleniumActions, boolean settleCapturedPage){
         final AuthenticationLog authLog = new AuthenticationLog();
 
         ReachabilityChecker.check(httpRequest.url(), Long.valueOf(config.getPageLoadTimeoutInSeconds()).intValue(), config.getHostResolverRules());
@@ -392,9 +397,11 @@ public class Browser implements AutoCloseable {
             }
 
             switchToOpenWindowIfCurrentClosed();
-            // the page content is evaluated (baseline vs. scan), therefore wait until a SPA finished rendering
-            waitForPageSettled();
-            switchToOpenWindowIfCurrentClosed();
+            if (settleCapturedPage) {
+                // the page content is evaluated (baseline vs. scan), therefore wait until a SPA finished rendering
+                waitForPageSettled();
+                switchToOpenWindowIfCurrentClosed();
+            }
             var cookies = driver.manage().getCookies();
             var visibleText = driver.findElement(By.tagName("body")).getText();
 

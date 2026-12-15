@@ -13,6 +13,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,14 +54,14 @@ class BrowserAuthenticationFlowTest {
 
     private static Browser failingBrowser(String message) {
         var browser = mock(Browser.class);
-        when(browser.execute(any(), any(), any())).thenThrow(new RuntimeException(message));
+        when(browser.execute(any(), any(), any(), eq(false))).thenThrow(new RuntimeException(message));
         return browser;
     }
 
     private static Browser workingBrowser() {
         var browser = mock(Browser.class);
         var page = page();
-        when(browser.execute(any(), any(), any())).thenReturn(page);
+        when(browser.execute(any(), any(), any(), eq(false))).thenReturn(page);
         return browser;
     }
 

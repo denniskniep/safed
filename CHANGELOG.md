@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Test selection by protocol for `AssessmentContainerTests` (`-Dsafed.protocols=saml,oidc,mtls`, case-insensitive, can be combined with smoke mode)
 - `WebhookServiceTest`
 - Startup banners for the example apps (mTLS, OIDC, SAML)
-- Settle wait for single page apps: before each selenium action and before the page is captured, SAFED waits until the visible text has not changed for `page-settle-time-in-ms` (default 2000, `0` disables), at most `page-settle-max-wait-in-seconds` (default 20)
+- Settle wait for single page apps: before each selenium action and before the page that is compared with the baseline is captured, SAFED waits until the visible text has not changed for `page-settle-time-in-ms` (default 2000, `0` disables), at most `page-settle-max-wait-in-seconds` (default 20)
 - Retry of the sign-in initialization (sign-in url, selenium actions, request to the IdP) in a fresh browser, configurable via `sign-in-retries` (default 2)
 - Optional `timeoutInSeconds` for the element selenium actions (`ClickElement*`, `InputText*`, default 30)
 
