@@ -12,6 +12,7 @@ import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.Container;
 import org.testcontainers.containers.ContainerState;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.containers.wait.strategy.WaitStrategy;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.io.File;
@@ -25,7 +26,6 @@ import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -52,6 +52,9 @@ public abstract class ApplicationBaseTest implements AutoCloseable {
     protected static final String KEYCLOAK_SERVICE_NAME = "keycloak";
     protected static final String KEYCLOAK_SIDEKICK_SERVICE_NAME = "keycloaksidekick";
 
+    private static final Duration ENVIRONMENT_STARTUP_TIMEOUT = Duration.ofMinutes(10);
+    private static final Duration LOG_MESSAGE_TIMEOUT = Duration.ofMinutes(5);
+
     protected final ComposeContainer ENVIRONMENT;
 
     protected final ExampleApp exampleSamlApp;
@@ -77,6 +80,12 @@ public abstract class ApplicationBaseTest implements AutoCloseable {
                 .orElseThrow();
     }
 
+    // The startup timeout of the ComposeContainer is only an outer limit. Each wait strategy keeps its own default
+    // of 60 seconds, which is too short for slow CI runners, so it has to be set explicitly.
+    private static WaitStrategy waitForLog(String regex) {
+        return Wait.forLogMessage(regex, 1).withStartupTimeout(LOG_MESSAGE_TIMEOUT);
+    }
+
     public ApplicationBaseTest(String port) {
         webhookServer = new WebhookReceiver();
         try {
@@ -91,15 +100,15 @@ public abstract class ApplicationBaseTest implements AutoCloseable {
                 new File("./docker-compose.dev-safed.yaml")
 
         )
-                .withStartupTimeout(Duration.of(350, ChronoUnit.MINUTES))
-                .waitingFor(KEYCLOAK_SIDEKICK_SERVICE_NAME, Wait.forLogMessage("Finished Keycloak Setup\n", 1))
-                .waitingFor(EXAMPLE_SAML.serviceName(), Wait.forLogMessage(".*Started ExampleSamlApp.*", 1))
-                .waitingFor(EXAMPLE_SAML_ENCRYPTION_REQUIRED.serviceName(), Wait.forLogMessage(".*Started ExampleSamlApp.*", 1))
-                .waitingFor(EXAMPLE_MTLS.serviceName(), Wait.forLogMessage(".*Started ExampleMtlsApp.*", 1))
-                .waitingFor(EXAMPLE_OIDC_CODE_FLOW.serviceName(), Wait.forLogMessage(".*Started ExampleOidcApplication.*", 1))
-                .waitingFor(EXAMPLE_OIDC_HYBRID_FLOW.serviceName(), Wait.forLogMessage(".*Started ExampleOidcApplication.*", 1))
-                .waitingFor(EXAMPLE_OIDC_IMPLICIT_FLOW.serviceName(), Wait.forLogMessage(".*Started ExampleOidcApplication.*", 1))
-                .waitingFor(EXAMPLE_OIDC_FRAGMENT_FLOW.serviceName(), Wait.forLogMessage(".*Started ExampleOidcApplication.*", 1))
+                .withStartupTimeout(ENVIRONMENT_STARTUP_TIMEOUT)
+                .waitingFor(KEYCLOAK_SIDEKICK_SERVICE_NAME, waitForLog("Finished Keycloak Setup\n"))
+                .waitingFor(EXAMPLE_SAML.serviceName(), waitForLog(".*Started ExampleSamlApp.*"))
+                .waitingFor(EXAMPLE_SAML_ENCRYPTION_REQUIRED.serviceName(), waitForLog(".*Started ExampleSamlApp.*"))
+                .waitingFor(EXAMPLE_MTLS.serviceName(), waitForLog(".*Started ExampleMtlsApp.*"))
+                .waitingFor(EXAMPLE_OIDC_CODE_FLOW.serviceName(), waitForLog(".*Started ExampleOidcApplication.*"))
+                .waitingFor(EXAMPLE_OIDC_HYBRID_FLOW.serviceName(), waitForLog(".*Started ExampleOidcApplication.*"))
+                .waitingFor(EXAMPLE_OIDC_IMPLICIT_FLOW.serviceName(), waitForLog(".*Started ExampleOidcApplication.*"))
+                .waitingFor(EXAMPLE_OIDC_FRAGMENT_FLOW.serviceName(), waitForLog(".*Started ExampleOidcApplication.*"))
                 .withLogConsumer(EXAMPLE_SAML.serviceName(), new Slf4jLogConsumer(LOG).withPrefix(EXAMPLE_SAML.serviceName()))
                 .withLogConsumer(EXAMPLE_SAML_ENCRYPTION_REQUIRED.serviceName(), new Slf4jLogConsumer(LOG).withPrefix(EXAMPLE_SAML_ENCRYPTION_REQUIRED.serviceName()))
                 .withLogConsumer(EXAMPLE_MTLS.serviceName(), new Slf4jLogConsumer(LOG).withPrefix(EXAMPLE_MTLS.serviceName()))
@@ -117,7 +126,7 @@ public abstract class ApplicationBaseTest implements AutoCloseable {
                 .withExposedService(EXAMPLE_OIDC_HYBRID_FLOW.serviceName(), EXAMPLE_OIDC_HYBRID_FLOW.servicePort())
                 .withExposedService(EXAMPLE_OIDC_IMPLICIT_FLOW.serviceName(), EXAMPLE_OIDC_IMPLICIT_FLOW.servicePort())
                 .withExposedService(EXAMPLE_OIDC_FRAGMENT_FLOW.serviceName(), EXAMPLE_OIDC_FRAGMENT_FLOW.servicePort())
-                .waitingFor(SAFED_SERVICE_NAME, Wait.forLogMessage(".*Keycloak (.*) is ready.*", 1))
+                .waitingFor(SAFED_SERVICE_NAME, waitForLog(".*Keycloak (.*) is ready.*"))
                 .withLogConsumer(SAFED_SERVICE_NAME, new Slf4jLogConsumer(LOG).withPrefix(SAFED_SERVICE_NAME))
                 .withEnv("WEBHOOK_ENABLED", "true")
                 .withEnv("WEBHOOK_URL", "http://host.docker.internal:9999/webhook")
