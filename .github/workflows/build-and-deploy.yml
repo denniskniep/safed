@@ -36,15 +36,21 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.MAVEN_REPO }}
-          key: maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: maven-
+          key: maven-v2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-v2-
+            maven-
 
-      # Also downloads the dependencies of the example apps, which are built in Docker during the tests
+      # Also downloads the dependencies of the example apps, which are built in Docker during the tests.
+      # The projects are built, because "dependency:go-offline" misses some required artifacts and downloads unused ones.
+      # A single test is executed, because the JUnit provider of Surefire is only downloaded when tests are run.
+      # Caches are never overwritten: increase the version in the cache key (also in docker-release) when changing this step.
       - name: Warm up Maven repository
         if: steps.maven-cache.outputs.cache-hit != 'true'
         run: |
-          for pom in pom.xml dev/*/pom.xml; do
-            mvn -B -f "$pom" dependency:go-offline
+          mvn -B clean package -Dtest=ResultOutputWriterTest
+          for pom in dev/*/pom.xml; do
+            mvn -B -f "$pom" clean install
           done
 
       # Saved before the build, so that it is kept even if a later step fails
@@ -117,8 +123,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.MAVEN_REPO }}
-          key: maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: maven-
+          key: maven-v2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-v2-
+            maven-
 
       # The build context must exist, even if no cache was found
       - name: Ensure Maven repository exists

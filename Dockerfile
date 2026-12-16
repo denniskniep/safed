@@ -11,8 +11,6 @@ COPY --from=maven-repo / /root/.m2/repository/
 RUN find /root/.m2/repository -name _remote.repositories -delete
 
 COPY pom.xml .
-RUN mvn dependency:go-offline
-
 COPY src ./src
 RUN mvn clean package -DskipTests
 
