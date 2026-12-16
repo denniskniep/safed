@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Java 21 → 25 (build, Docker image and GitHub workflow)
 - Spring Boot 3.5.0 → 4.2.0
 - Selenium 4.52.0 → 4.54.0 (now set via `selenium.version` property so all Selenium modules share the same version)
+- Chromium pinned to 156.0.8078.149 (156.0.8078.79 is no longer available in the Debian package pool)
 - HtmlUnit version now managed by the Spring Boot parent POM
 - Keycloak 26.4.7 → 26.8.2 (dependency and dev container, previously 26.2.5)
 - Testcontainers 2.0.2 → 2.0.5
