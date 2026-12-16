@@ -314,3 +314,17 @@ mvn test -Dsafed.protocols=oidc,mtls
 If the property is unset or empty, all protocols are tested. An unknown value fails the test run with an error listing the allowed values.
 It can be combined with the smoke mode, e.g. `mvn test -Dsafed.protocols=oidc -Dsafed.smoke=true` runs a single OIDC test case.
 Note that the complete `docker-compose` environment (all example apps) is still started.
+
+### Testing the Selenium Actions of a Configured Client
+
+To check only the `sign-in-selenium-actions` of a SAML or OIDC client, pass the Spring profile that contains it and its key below `saml.clients` or `oidc.clients`:
+
+```bash
+mvn test -Dtest=SignInSeleniumActionsTest -Dspring.profiles.active=local -Dsafed.client=app6
+```
+
+This example loads `application-local.yaml` and uses the client `app6`.
+
+The test opens the `sign-in-url`, runs the actions and passes once the request to the IdP is captured. No response is sent to the app and no scanner runs.
+It does not retry (`sign-in-retries` is ignored) and needs no `docker-compose` environment. A screenshot is written to `target/selenium-actions/<client>.jpg`, on failure too if available.
+Without `safed.client` the test is skipped.

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Smoke test mode for `AssessmentContainerTests` (`-Dsafed.smoke=true`): runs only the first test case per protocol instead of the full matrix
 - Test selection by protocol for `AssessmentContainerTests` (`-Dsafed.protocols=saml,oidc,mtls`, case-insensitive, can be combined with smoke mode)
+- `SignInSeleniumActionsTest` (`-Dspring.profiles.active=<profile> -Dsafed.client=<client>`): runs only the sign-in selenium actions of a configured client
 - `WebhookServiceTest`
 - Startup banners for the example apps (mTLS, OIDC, SAML)
 - Settle wait for single page apps: before each selenium action and before the page that is compared with the baseline is captured, SAFED waits until the visible text has not changed for `page-settle-time-in-ms` (default 2000, `0` disables), at most `page-settle-max-wait-in-seconds` (default 20)
