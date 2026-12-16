@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Responses for which the browser reports no size (`null`) are no longer dropped from the traffic log with a `NullPointerException`
 - Docker image build failed on `debian:sid-slim` with "No UID is available in the range 1000-999" while installing Chromium (adduser `REUSE_IDS=no` default); the image now enables `REUSE_IDS=yes`
 
 ## [1.6.0] - 2026-11-18

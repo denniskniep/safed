@@ -26,8 +26,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Base64;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Runs only the sign-in of a configured client: open the sign-in-url, execute the
@@ -62,7 +61,7 @@ class SignInSeleniumActionsTest {
     void signInSeleniumActionsLeadToIdpRequest() throws IOException {
         String client = System.getProperty("safed.client");
         FederationAppConfig config = findClient(client);
-        assertFalse(config.getSignInSeleniumActions().isEmpty(), "Client '" + client + "' has no sign-in-selenium-actions");
+        assertThat(config.getSignInSeleniumActions()).as("sign-in-selenium-actions of client '%s'", client).isNotEmpty();
 
         // report the first failure immediately instead of hiding it behind a retry
         config.setSignInRetries(0);
@@ -70,7 +69,7 @@ class SignInSeleniumActionsTest {
         try (var flow = createFlow(config)) {
             var result = flow.initialize(config.getSignInUrl(), config.getSignInSeleniumActions());
             saveScreenshot(client, result.page());
-            assertNotNull(result.result());
+            assertThat(result.result()).isNotNull();
             LOG.info("Selenium actions of '{}' succeeded, request to IdP: {}", client, result.page().capturedHttpRequest().getUrl());
         } catch (RuntimeException e) {
             saveScreenshot(client, Page.from(config.getSignInUrl().toString(), e));
@@ -83,8 +82,10 @@ class SignInSeleniumActionsTest {
         if (config == null) {
             config = oidcConfig.getClient(client);
         }
-        assertNotNull(config, "No SAML or OIDC client '" + client + "' configured, active profiles: "
-                + Arrays.toString(environment.getActiveProfiles()) + " (set with -Dspring.profiles.active)");
+        assertThat(config)
+                .withFailMessage("No SAML or OIDC client '%s' configured, active profiles: %s (set with -Dspring.profiles.active)",
+                        client, Arrays.toString(environment.getActiveProfiles()))
+                .isNotNull();
         return config;
     }
 
