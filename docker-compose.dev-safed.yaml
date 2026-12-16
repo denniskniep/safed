@@ -2,6 +2,8 @@ services:
   safed:
     build:
       context: ./
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     environment:

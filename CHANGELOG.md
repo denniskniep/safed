@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflow: runner pinned to `ubuntu-24.04` instead of `ubuntu-latest`, so runner image upgrades (Docker, Compose, JDKs) no longer change the build silently
 - GitHub workflow: updated GitHub Actions (`actions/checkout`, `actions/setup-java`, `actions/upload-artifact`) to their latest versions to avoid deprecation warnings in the build
 - Container tests log the Testcontainers output (`tc.*` loggers, e.g. docker compose image build errors) at INFO
+- GitHub workflow: Maven artifacts are cached between runs and shared with the Docker image builds (container tests and release) via the named build context `maven-repo`, to avoid "429 Too Many Requests" responses from Maven Central. Local builds can opt in by setting `MAVEN_REPO_CONTEXT` to a Maven repository path
 
 ### Fixed
 

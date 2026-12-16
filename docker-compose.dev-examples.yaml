@@ -2,6 +2,8 @@ services:
   examplesaml001:
     build:
       context: ./dev/example-saml-001
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     restart: always
@@ -18,6 +20,8 @@ services:
   examplesaml001encryptionrequired:
     build:
       context: ./dev/example-saml-001
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     restart: always
@@ -34,6 +38,8 @@ services:
   exampleoidc002codeflow:
     build:
       context: ./dev/example-oidc-002
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     restart: always
@@ -50,6 +56,8 @@ services:
   exampleoidc002hybridflow:
     build:
       context: ./dev/example-oidc-002
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     restart: always
@@ -66,6 +74,8 @@ services:
   exampleoidc002implicitflow:
     build:
       context: ./dev/example-oidc-002
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     restart: always
@@ -82,6 +92,8 @@ services:
   exampleoidc002fragmentflow:
     build:
       context: ./dev/example-oidc-002
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     restart: always
@@ -98,6 +110,8 @@ services:
   examplemtls:
     build:
       context: ./dev/example-mtls-003
+      additional_contexts:
+        maven-repo: ${MAVEN_REPO_CONTEXT:-./docker/empty-maven-repo}
     depends_on:
       - keycloak
     restart: always

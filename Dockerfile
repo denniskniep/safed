@@ -1,6 +1,14 @@
+# Empty fallback. Replaced by the named build context "maven-repo" (a local Maven repository), if one is passed.
+FROM scratch AS maven-repo
+
 FROM maven:3.9-eclipse-temurin-25 AS build
 
 WORKDIR /app
+
+COPY --from=maven-repo / /root/.m2/repository/
+# These files record the origin of each artifact in a format that differs between Maven versions.
+# Without them, Maven uses the copied artifacts instead of downloading them again.
+RUN find /root/.m2/repository -name _remote.repositories -delete
 
 COPY pom.xml .
 RUN mvn dependency:go-offline

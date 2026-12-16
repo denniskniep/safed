@@ -13,6 +13,7 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  MAVEN_REPO: /home/runner/.m2/repository
 
 jobs:
 
@@ -29,8 +30,30 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-          cache: 'maven'
 
+      - name: Restore Maven repository
+        id: maven-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.MAVEN_REPO }}
+          key: maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-
+
+      # Also downloads the dependencies of the example apps, which are built in Docker during the tests
+      - name: Warm up Maven repository
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        run: |
+          for pom in pom.xml dev/*/pom.xml; do
+            mvn -B -f "$pom" dependency:go-offline
+          done
+
+      # Saved before the build, so that it is kept even if a later step fails
+      - name: Save Maven repository
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.MAVEN_REPO }}
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
       - name: Build application with Maven
         run: |
@@ -41,6 +64,8 @@ jobs:
         run: |
           mvn test
         working-directory: ${{ github.workspace }}
+        env:
+          MAVEN_REPO_CONTEXT: ${{ env.MAVEN_REPO }}
 
       - name: Upload test results
         if: always()
@@ -88,11 +113,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Restore Maven repository
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.MAVEN_REPO }}
+          key: maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-
+
+      # The build context must exist, even if no cache was found
+      - name: Ensure Maven repository exists
+        run: mkdir -p "$MAVEN_REPO"
+
       - name: Build and push
         id: docker_build
         uses: docker/build-push-action@v5
         with:
           context: ./
+          build-contexts: |
+            maven-repo=${{ env.MAVEN_REPO }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
