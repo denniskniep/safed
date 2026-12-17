@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Java 21 → 25 (build, Docker image and GitHub workflow)
 - Spring Boot 3.5.0 → 4.2.0
 - Selenium 4.52.0 → 4.54.0 (now set via `selenium.version` property so all Selenium modules share the same version)
+- Chromium pinned to 156.0.8078.149 (156.0.8078.79 is no longer available in the Debian package pool)
 - HtmlUnit version now managed by the Spring Boot parent POM
 - Keycloak 26.4.7 → 26.8.2 (dependency and dev container, previously 26.2.5)
 - Testcontainers 2.0.2 → 2.0.5
@@ -29,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflow: runner pinned to `ubuntu-24.04` instead of `ubuntu-latest`, so runner image upgrades (Docker, Compose, JDKs) no longer change the build silently
 - GitHub workflow: updated GitHub Actions (`actions/checkout`, `actions/setup-java`, `actions/upload-artifact`) to their latest versions to avoid deprecation warnings in the build
 - Container tests log the Testcontainers output (`tc.*` loggers, e.g. docker compose image build errors) at INFO
+- GitHub workflow: Maven artifacts are cached between runs and shared with the Docker image builds (container tests and release) via the named build context `maven-repo`, to avoid "429 Too Many Requests" responses from Maven Central. Local builds can opt in by setting `MAVEN_REPO_CONTEXT` to a Maven repository path
 
 ### Fixed
 

@@ -192,6 +192,13 @@ Start development environment
 sudo docker compose -f docker-compose.dev.yaml -f docker-compose.dev-examples.yaml -f docker-compose.dev-apps.yaml up --build
 ```
 
+To reuse your local Maven repository during the image builds instead of downloading all artifacts again, set `MAVEN_REPO_CONTEXT` to its absolute path, e.g. in a `.env` file in the project root (variables of your shell are dropped by `sudo`):
+
+```bash
+MAVEN_REPO_CONTEXT=/home/<user>/.m2/repository
+docker compose -f docker-compose.dev.yaml -f docker-compose.dev-examples.yaml build
+```
+
 ### Examples Applications
 The example applications are located here: `dev/`.
 They are used during development and testing.
