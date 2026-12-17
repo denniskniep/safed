@@ -1,6 +1,7 @@
 package de.denniskniep.safed.common.auth.browser;
 
 import de.denniskniep.safed.common.auth.browser.bidi.RequestDataWithBody;
+import de.denniskniep.safed.common.auth.browser.bidi.ResponseDataDetails;
 import de.denniskniep.safed.common.scans.Page;
 import org.junit.jupiter.api.Test;
 
@@ -9,6 +10,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,10 +48,14 @@ class BrowserAuthenticationFlowTest {
         }
     }
 
-    private static Page page() {
+    private static Page page(String requestId) {
         var request = mock(RequestDataWithBody.class);
-        when(request.getRequestId()).thenReturn("1");
-        return new Page("u", "t", "", "", "", Set.of(), new AuthenticationLog(), request, null);
+        when(request.getRequestId()).thenReturn(requestId);
+        var details = mock(ResponseDataDetails.class);
+        when(details.getRequest()).thenReturn(request);
+        var authLog = new AuthenticationLog();
+        authLog.add(details);
+        return new Page("u", "t", "", "", "", Set.of(), authLog, request, null);
     }
 
     private static Browser failingBrowser(String message) {
@@ -59,8 +65,12 @@ class BrowserAuthenticationFlowTest {
     }
 
     private static Browser workingBrowser() {
+        return workingBrowser("1");
+    }
+
+    private static Browser workingBrowser(String requestId) {
         var browser = mock(Browser.class);
-        var page = page();
+        var page = page(requestId);
         when(browser.execute(any(), any(), any(), eq(false))).thenReturn(page);
         return browser;
     }
@@ -83,6 +93,29 @@ class BrowserAuthenticationFlowTest {
         }
         verify(first).close();
         assertThat(browsers).isEmpty();
+    }
+
+    @Test
+    void failedAttemptLeavesNoTrafficInAuthenticationLog() {
+        // every browser has its own request ids
+        var browsers = new ArrayList<>(List.of(workingBrowser("1.1"), workingBrowser("2.1")));
+        var parseCalls = new AtomicInteger();
+
+        try (var flow = new TestFlow(config(2), browsers) {
+            @Override
+            protected String parse(RequestDataWithBody request) {
+                if (parseCalls.incrementAndGet() == 1) {
+                    throw new RuntimeException("unrecognized request");
+                }
+                return "parsed";
+            }
+        }) {
+            flow.initialize(SIGN_IN_URL, List.of());
+            assertThat(flow.getAuthenticationLog().getTraffic())
+                    .singleElement()
+                    .satisfies(t -> assertThat(t.context()).isEqualTo(BrowserAuthenticationFlow.IDP_INIT_CONTEXT));
+        }
+        assertThat(parseCalls).hasValue(2);
     }
 
     @Test

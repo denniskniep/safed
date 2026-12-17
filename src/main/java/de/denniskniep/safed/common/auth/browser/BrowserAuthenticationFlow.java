@@ -71,9 +71,10 @@ public abstract class BrowserAuthenticationFlow<T> implements AutoCloseable  {
         var httpRequest = new HttpRequest("GET", relyingPartySignInUrl.toString());
         // only the captured request to the IdP is used, the page itself is not evaluated: no settle wait needed
         var page = browser.execute(httpRequest, this::isRequestToIdp, signInSeleniumActions, false);
+        // parse before the shared authentication log is changed: if it fails, the retry must not find this attempt's traffic
+        var parsed = parse(page.capturedHttpRequest());
         authenticationLog.addAll(IDP_INIT_CONTEXT, page.authenticationLog().getTraffic());
         authenticationLog.clearTrafficAfter(page.capturedHttpRequest().getRequestId());
-        var parsed = parse(page.capturedHttpRequest());
         LOG.debug("Finished init");
         return new InitializationResult<>(parsed, page);
     }
