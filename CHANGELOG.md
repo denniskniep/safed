@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Element selenium actions wait explicitly until the element is displayed and enabled instead of relying on the 5 second implicit wait. Intercepted clicks are retried. The implicit wait is now disabled
+- Element selenium actions wait explicitly until the element is displayed and enabled instead of relying on the 5 second implicit wait. Intercepted clicks are retried. The 5 second implicit wait is kept for the remaining lookups (e.g. the browser extension check)
 - `ClickElementByCssSelector` and `InputTextByCssSelector` now fail if no displayed element is found in time; before, they skipped the action with a warning (click) or without notice (input)
 - Java 21 → 25 (build, Docker image and GitHub workflow)
 - Spring Boot 3.5.0 → 4.2.0

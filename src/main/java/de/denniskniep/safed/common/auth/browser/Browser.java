@@ -164,8 +164,8 @@ public class Browser implements AutoCloseable {
                     .build();
 
             driver = new ChromeDriver(service, options);
-            // no implicit wait: SeleniumActions wait explicitly (see ElementActionBase), an implicit wait would only delay their polling
-            driver.manage().timeouts().implicitlyWait(Duration.ZERO);
+            // implicit wait covers lookups without an explicit wait (e.g. BrowserExtension.checkExtensionLoaded, page body)
+            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
             driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(config.getPageLoadTimeoutInSeconds()));
 
             browserExtension.checkExtensionLoaded(driver);
