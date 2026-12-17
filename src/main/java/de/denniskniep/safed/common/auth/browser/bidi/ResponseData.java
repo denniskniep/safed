@@ -90,13 +90,13 @@ public class ResponseData {
                     mimeType = input.read(String.class);
                     break;
                 case "bytesReceived":
-                    bytesReceived = input.read(Long.class);
+                    bytesReceived = JsonValues.readLongOrZero(input);
                     break;
                 case "headersSize":
-                    headersSize = input.read(Long.class);
+                    headersSize = JsonValues.readLongOrZero(input);
                     break;
                 case "bodySize":
-                    bodySize = input.read(Long.class);
+                    bodySize = JsonValues.readLongOrZero(input);
                     break;
                 case "content":
                     Map<String, Long> responseContent =

@@ -1,0 +1,2 @@
+# Never convert line endings: commit and check out every file exactly as it is (overrides core.autocrlf)
+* -text

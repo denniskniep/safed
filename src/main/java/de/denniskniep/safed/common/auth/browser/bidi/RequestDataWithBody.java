@@ -98,13 +98,13 @@ public class RequestDataWithBody {
                     }.getType());
                     break;
                 case "headersSize":
-                    headersSize = input.read(Long.class);
+                    headersSize = JsonValues.readLongOrZero(input);
                     break;
                 case "timings":
                     timings = input.read(FetchTimingInfo.class);
                     break;
                 case "bodySize":
-                    bodySize = input.read(Long.class);
+                    bodySize = JsonValues.readLongOrZero(input);
                     break;
                 case "goog:postData":
                     body = input.read(String.class);

@@ -164,6 +164,7 @@ public class Browser implements AutoCloseable {
                     .build();
 
             driver = new ChromeDriver(service, options);
+            // implicit wait covers lookups without an explicit wait (e.g. BrowserExtension.checkExtensionLoaded, page body)
             driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
             driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(config.getPageLoadTimeoutInSeconds()));
 
@@ -323,10 +324,15 @@ public class Browser implements AutoCloseable {
     }
 
     public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition){
-        return execute(httpRequest, captureRequestCondition, new ArrayList<>());
+        return execute(httpRequest, captureRequestCondition, new ArrayList<>(), true);
     }
 
-    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition, List<SeleniumAction> seleniumActions){
+    /**
+     * @param settleCapturedPage wait until the page has settled before it is captured. Only needed if the captured page
+     *                           is evaluated (compared with the baseline); e.g. during sign-in initialization only the
+     *                           captured request to the IdP is used, so the wait would only cost time
+     */
+    public Page execute(HttpRequest httpRequest, Predicate<RequestDataWithBody> captureRequestCondition, List<SeleniumAction> seleniumActions, boolean settleCapturedPage){
         final AuthenticationLog authLog = new AuthenticationLog();
 
         ReachabilityChecker.check(httpRequest.url(), Long.valueOf(config.getPageLoadTimeoutInSeconds()).intValue(), config.getHostResolverRules());
@@ -369,6 +375,8 @@ public class Browser implements AutoCloseable {
             if(!seleniumActions.isEmpty()){
                 var i=0;
                 for(var seleniumAction : seleniumActions){
+                    // SPAs render their forms after the document is loaded
+                    waitForPageSettled();
                     try{
                         seleniumAction.execute(driver);
                     }catch(Exception e){
@@ -389,6 +397,11 @@ public class Browser implements AutoCloseable {
             }
 
             switchToOpenWindowIfCurrentClosed();
+            if (settleCapturedPage) {
+                // the page content is evaluated (baseline vs. scan), therefore wait until a SPA finished rendering
+                waitForPageSettled();
+                switchToOpenWindowIfCurrentClosed();
+            }
             var cookies = driver.manage().getCookies();
             var visibleText = driver.findElement(By.tagName("body")).getText();
 
@@ -548,6 +561,32 @@ public class Browser implements AutoCloseable {
             }
             return true;
         };
+    }
+
+    private void waitForPageSettled() {
+        var waiter = new PageSettleWaiter(Duration.ofMillis(config.getPageSettleTimeInMs()), Duration.ofSeconds(config.getPageSettleMaxWaitInSeconds()));
+        var start = System.currentTimeMillis();
+        boolean settled = waiter.waitUntilSettled(this::readVisibleTextForSettleCheck);
+        if (config.getPageSettleTimeInMs() > 0 && LOG.isDebugEnabled()) {
+            String url;
+            try {
+                url = driver.getCurrentUrl();
+            } catch (Exception e) {
+                url = "<unknown>";
+            }
+            LOG.debug("Page {} after {}ms, current url: {}", settled ? "settled" : "did not settle", System.currentTimeMillis() - start, url);
+        }
+    }
+
+    private String readVisibleTextForSettleCheck() {
+        try {
+            Object text = getDriverAsJavascriptExecutor().executeScript("return document.body ? document.body.innerText : null;");
+            return text == null ? null : text.toString();
+        } catch (NoSuchWindowException e) {
+            // e.g. popup closed itself after login
+            switchToOpenWindowIfCurrentClosed();
+            throw e;
+        }
     }
 
     private boolean isCurrentWindowClosed(){

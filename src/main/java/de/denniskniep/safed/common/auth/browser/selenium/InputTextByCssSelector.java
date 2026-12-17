@@ -2,9 +2,8 @@ package de.denniskniep.safed.common.auth.browser.selenium;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
 
-public class InputTextByCssSelector implements SeleniumAction {
+public class InputTextByCssSelector extends ElementActionBase {
 
     private String cssSelector;
     private String text;
@@ -27,13 +26,6 @@ public class InputTextByCssSelector implements SeleniumAction {
 
     @Override
     public void execute(WebDriver driver) {
-        var allElements = driver.findElements(By.cssSelector(cssSelector));
-
-        for(WebElement element : allElements) {
-            if(element.isDisplayed()){
-                element.sendKeys(text);
-                break;
-            }
-        }
+        sendKeysWhenReady(driver, By.cssSelector(cssSelector), text);
     }
 }

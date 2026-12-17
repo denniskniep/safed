@@ -3,7 +3,7 @@ package de.denniskniep.safed.common.auth.browser.selenium;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
-public class InputTextByName implements SeleniumAction {
+public class InputTextByName extends ElementActionBase {
 
     private String name;
     private String text;
@@ -26,7 +26,6 @@ public class InputTextByName implements SeleniumAction {
 
     @Override
     public void execute(WebDriver driver) {
-        var element = driver.findElement(By.name(name));
-        element.sendKeys(text);
+        sendKeysWhenReady(driver, By.name(name), text);
     }
 }
