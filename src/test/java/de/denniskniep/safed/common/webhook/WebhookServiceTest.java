@@ -146,6 +146,23 @@ class WebhookServiceTest {
     }
 
     @Test
+    void sendReports_throwsConversionError_andSendsNothing_whenReportsCannotBeConvertedToJson() {
+        Report unserializableReport = new Report() {
+            @Override
+            public ScanResultStatus getStatus() {
+                throw new IllegalStateException("broken report");
+            }
+        };
+        WebhookService service = new WebhookService(enabledConfig());
+
+        assertThatThrownBy(() -> service.sendReports(List.of(unserializableReport)))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageStartingWith("Could not convert SAFED report result to JSON. Cause: ")
+                .hasRootCauseInstanceOf(IllegalStateException.class);
+        assertThat(receivedRequests).isEmpty();
+    }
+
+    @Test
     void sendReports_throws_whenWebhookUnreachable() {
         WebhookConfig config = enabledConfig();
         server.stop(0);
