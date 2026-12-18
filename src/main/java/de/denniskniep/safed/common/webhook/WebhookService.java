@@ -36,7 +36,7 @@ public class WebhookService {
             return;
         }
 
-        final String jsonPayload = safeConvertToJson(reports);
+        final String jsonPayload = convertReportToJson(reports);
 
         try {
             LOG.info("Sending reports to webhook URL: {}", webhookConfig.getUrl());
@@ -58,7 +58,7 @@ public class WebhookService {
         }
     }
 
-    private String safeConvertToJson(List<Report> reports) {
+    private String convertReportToJson(List<Report> reports) {
         try {
             return Serialization.AsPrettyJson(reports);
         } catch (Exception e) {
