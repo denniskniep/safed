@@ -36,9 +36,9 @@ public class WebhookService {
             return;
         }
 
-        try {
-            final String jsonPayload = Serialization.AsPrettyJson(reports);
+        final String jsonPayload = safeConvertToJson(reports);
 
+        try {
             LOG.info("Sending reports to webhook URL: {}", webhookConfig.getUrl());
             ResponseEntity<Void> response = restClient.post()
                     .uri(webhookConfig.getUrl())
@@ -57,4 +57,13 @@ public class WebhookService {
             throw new RuntimeException("Failed to send reports to webhook", e);
         }
     }
+
+    private String safeConvertToJson(List<Report> reports) {
+        try {
+            return Serialization.AsPrettyJson(reports);
+        } catch (Exception e) {
+            throw new RuntimeException("Could not convert SAFED report result to JSON. Cause: " + e.getMessage(), e);
+        }
+    }
+
 }

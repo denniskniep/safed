@@ -105,8 +105,11 @@ public class SafedCli implements CommandLineRunner {
             LOG.info(Serialization.AsJsonString(reports));
         }
 
-        webhookService.sendReports(reports);
+        // write status to file first
         resultOutputWriter.writeScanStatusToFile(reports);
+
+        webhookService.sendReports(reports);
+
         SpringApplication.exit(applicationContext, () -> 0);
     }
 

@@ -34,7 +34,7 @@ public class ResultOutputWriter {
             return;
         }
 
-        String scanStatusList = reports.stream().map(report -> report.getStatus().name()).collect(Collectors.joining(", "));
+        final String scanStatusList = reports.stream().map(report -> report.getStatus().name()).collect(Collectors.joining(", "));
 
         try {
             Files.writeString(Paths.get(filePath), scanStatusList);
